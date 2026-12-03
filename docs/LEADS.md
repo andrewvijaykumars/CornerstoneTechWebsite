@@ -12,8 +12,9 @@ This guide explains how the website turns readers into potential customers, how 
 | Whitepaper PDF storage (R2) | **Waiting:** enable R2 in the Cloudflare dashboard, run step 1, then uncomment `[[r2_buckets]]` in `wrangler.toml` |
 | Confirmation and whitepaper emails (Resend) | **Waiting:** step 3 |
 | Turnstile bot protection | **Done:** widget "Cornerstone lead forms" (Managed; cornerstonetech.co.in, www, pages.dev); site key in `site.ts`, `TURNSTILE_SECRET` set |
-| `/admin/` dashboard | **Locked** (returns 401) until Cloudflare Access is set up (step 6) |
-| Web Analytics, CMS sign-in, automatic deploys | **Waiting:** steps 4, 7 and 8 |
+| `/admin/` dashboard and `/cms/` editor | **Done:** Cloudflare Access app "Cornerstone private" (team `lingering-tree-5eea.cloudflareaccess.com`), GitHub login only, allows `andrewvijaykumars@cornerstonetech.co.in`; the Functions also verify the Access token |
+| CMS GitHub sign-in | **Done:** OAuth app "Cornerstone Tech editor"; only `andrewvijaykumars` is allowed (`CMS_ALLOWED_USERS`) |
+| Web Analytics, automatic deploys | **Waiting:** steps 4 and 8 |
 
 Once step 3 is done, rebuild **without** `PUBLIC_LEAD_CAPTURE=0`, then `npm run deploy`, to switch the forms on. While Resend is missing, the API refuses sign-ups with a polite message and stores nothing.
 

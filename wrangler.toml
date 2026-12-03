@@ -11,8 +11,8 @@ EMAIL_PROVIDER = "resend"
 EMAIL_FROM = "Cornerstone Insights <insights@mail.cornerstonetech.co.in>"
 EMAIL_REPLY_TO = "letsconnect@cornerstonetech.co.in"
 ALERT_TO = "letsconnect@cornerstonetech.co.in"
-ACCESS_TEAM_DOMAIN = ""   # e.g. "cornerstonetech.cloudflareaccess.com"
-ACCESS_AUD = ""           # Application Audience (AUD) tag of the Access application protecting /admin and /cms
+ACCESS_TEAM_DOMAIN = "lingering-tree-5eea.cloudflareaccess.com"
+ACCESS_AUD = "483e4b307e7990a84d5ce12ff52f9dcbdc4105c3c3226d4cc08b53d49039f39c" # Access app "Cornerstone private" (/admin, /api/admin, /cms, /api/cms)
 CMS_ALLOWED_USERS = "andrewvijaykumars" # GitHub accounts allowed to sign in to the editor (comma-separated)
 
 [[d1_databases]]
