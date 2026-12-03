@@ -29,6 +29,8 @@ export interface Env {
   ADMIN_DEV_BYPASS?: string;
   ALLOW_DRAFTS?: string;
   GITHUB_OAUTH_SCOPE?: string;
+  /** Comma-separated GitHub usernames allowed to sign in to /cms/. Empty means any account with repo write access. */
+  CMS_ALLOWED_USERS?: string;
 }
 
 export type Ctx = EventContext<Env, string, Record<string, unknown>>;

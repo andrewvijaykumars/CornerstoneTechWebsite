@@ -128,22 +128,40 @@ npx wrangler pages secret put GITHUB_CLIENT_SECRET --project-name cornerstonetec
 
 Changing `TOKEN_SECRET` invalidates every link already sent, including unsubscribe links, so set it once.
 
-### 6. Protect the dashboard (Cloudflare Access)
+### 6. Protect the dashboard and the editor (Cloudflare Access with GitHub sign-in)
 
-1. In **Cloudflare Zero Trust**, go to **Access**, then **Applications**, then **Add an application**, and choose **Self-hosted**.
-   * Add two public hostnames: `cornerstonetech.co.in/admin` and `cornerstonetech.co.in/api/admin`.
-   * Add a policy that allows only the email addresses of people who may see leads, signing in with a one-time PIN.
-2. Copy the application's **AUD tag** into `ACCESS_AUD`, and your team domain (for example `cornerstonetech.cloudflareaccess.com`) into `ACCESS_TEAM_DOMAIN`, both in `wrangler.toml`.
+This is the recommended, most secure setup ("Option A"): one GitHub login with two-factor authentication, checked by Cloudflare before `/admin/` or `/cms/` even loads, and checked again by GitHub before anything is saved.
 
-The Functions also verify the Access token themselves, so `/admin/` stays closed on `*.pages.dev` addresses and if the Access application is ever removed.
+1. **GitHub two-factor:**
+   - Go to GitHub, then **Settings → Password and authentication → Enable two-factor authentication**.
+   - Add a **passkey** (Windows Hello, Face ID or a phone) and **Google Authenticator** as a backup.
+   - Save the recovery codes somewhere safe.
+2. **Zero Trust:**
+   - In the Cloudflare dashboard, open **Zero Trust**, choose the **Free** plan, and choose a team name (for example `cornerstonetech`). The team domain is then `cornerstonetech.cloudflareaccess.com`.
+   - In GitHub, go to **Settings → Developer settings → OAuth Apps → New OAuth App** and create:
+     - Name: `Cornerstone Access`
+     - Homepage: `https://cornerstonetech.co.in`
+     - Callback: `https://<team>.cloudflareaccess.com/cdn-cgi/access/callback`
+   - Back in Zero Trust, go to **Settings → Authentication → Login methods → Add new → GitHub** and paste its client ID and secret.
+3. **Access application:**
+   - Go to **Access → Applications → Add an application → Self-hosted**.
+   - Name it `Cornerstone private` and add four destinations on `cornerstonetech.co.in`, with the paths `admin`, `api/admin`, `cms` and `api/cms`.
+   - For identity providers, choose **GitHub** only.
+   - Add a policy: **Allow**, Include → **Emails** → your address. That's the primary email of your GitHub account.
+   - Copy the application's **AUD tag**.
+4. Put the AUD tag in `ACCESS_AUD` and the team domain in `ACCESS_TEAM_DOMAIN` in `wrangler.toml`, then deploy. The Functions verify the Access token on `/admin/`, `/api/admin/`, `/cms/` and `/api/cms/`. The editor's checks switch on automatically once both values are set, so it keeps working until then.
 
-### 7. Content editor (Sveltia CMS)
+The Functions also verify the Access token themselves, so these pages stay closed on `*.pages.dev` addresses and if the Access application is ever removed.
 
-1. On GitHub, go to **Settings**, then **Developer settings**, then **OAuth Apps**, then **New OAuth App**:
-   * Homepage: `https://cornerstonetech.co.in`
-   * Callback: `https://cornerstonetech.co.in/api/cms/callback`
-2. Store the client ID and secret as `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`.
-3. Give each editor **write** access to the GitHub repository. They sign in at `https://cornerstonetech.co.in/cms/`.
+### 7. Content editor (Sveltia CMS) GitHub sign-in
+
+1. In GitHub, go to **Settings → Developer settings → OAuth Apps → New OAuth App** and create:
+   - Name: `Cornerstone Tech editor`
+   - Homepage: `https://cornerstonetech.co.in`
+   - Callback: `https://cornerstonetech.co.in/api/cms/callback`
+2. Generate a client secret and store both values:
+   `npx wrangler pages secret put GITHUB_CLIENT_ID --project-name cornerstonetech` and `npx wrangler pages secret put GITHUB_CLIENT_SECRET --project-name cornerstonetech`. Then redeploy.
+3. Only GitHub accounts listed in `CMS_ALLOWED_USERS` (`wrangler.toml`; currently `andrewvijaykumars`) can sign in. Others are refused and their token is revoked. They also need **write** access to the repository to save.
 
 The editor is branded **Cornerstone Tech** (`app_title` in `public/cms/config.yml`) and is an installable app with its own manifest (`public/cms/manifest.webmanifest`, scope `/cms/`):
 - **Chrome or Edge:** use the install icon in the address bar.
