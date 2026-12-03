@@ -6,3 +6,12 @@
 @import './experience.css';
 @import './insights.css';
 @import './motion.css';
+
+/* An email token is an inline-block that must sit on the text baseline. The components.css rule
+   uses "vertical-align: bottom", which drops the email below the surrounding words whenever a
+   sibling has vertical padding (e.g. the lead-form note's "privacy policy" link, which has
+   padding-block) — a visible step at every width. Align it on the baseline instead. */
+.email-line,
+.lead-form__fine .email-line {
+  vertical-align: baseline;
+}
