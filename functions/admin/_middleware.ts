@@ -11,5 +11,7 @@ export const onRequest = async (ctx: Ctx) => {
   if (!who) {
     return secure(new Response('Sign-in required. This page is protected by Cloudflare Access.', { status: 401, headers: { 'Content-Type': 'text/plain; charset=utf-8' } }));
   }
-  return secure(await ctx.next(), ADMIN_CSP);
+  const res = secure(await ctx.next(), ADMIN_CSP);
+  if (new URL(ctx.request.url).pathname.endsWith('.webmanifest')) res.headers.set('Content-Type', 'application/manifest+json; charset=utf-8');
+  return res;
 };

@@ -18,9 +18,11 @@ interface Props {
   home?: boolean;
   hideDock?: boolean;
   type?: 'website' | 'article';
+  /** A separate installable app for this page (own manifest and name), e.g. the leads dashboard. */
+  app?: { manifest: string; name: string; credentials?: boolean };
 }
 
-const { title, description = site.description, image = '/icons/og-image.png', noindex = false, schema = [], home = false, hideDock = false, type = 'website' } = Astro.props;
+const { title, description = site.description, image = '/icons/og-image.png', noindex = false, schema = [], home = false, hideDock = false, type = 'website', app } = Astro.props;
 const fullTitle = title ? `${title} | ${site.name}` : `${site.name} | Technology that feels human`;
 const canonical = new URL(Astro.url.pathname, site.url).href;
 const ogImage = new URL(image, site.url).href;
@@ -49,7 +51,11 @@ const graph = home ? [org, website, ...schema] : [...schema];
     {noindex && <meta name="robots" content="noindex" />}
     <link rel="canonical" href={canonical} />
 
-    <link rel="manifest" href="/manifest.webmanifest" />
+    {app ? (
+      <link rel="manifest" href={app.manifest} crossorigin={app.credentials ? 'use-credentials' : undefined} />
+    ) : (
+      <link rel="manifest" href="/manifest.webmanifest" />
+    )}
     <link rel="alternate" type="application/rss+xml" title={`${site.name} Insights`} href="/rss.xml" />
     <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
     <link rel="icon" href="/icons/icon-192.png" sizes="192x192" type="image/png" />
@@ -57,8 +63,8 @@ const graph = home ? [org, website, ...schema] : [...schema];
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="Cornerstone" />
-    <meta name="application-name" content="Cornerstone" />
+    <meta name="apple-mobile-web-app-title" content={app?.name ?? 'Cornerstone'} />
+    <meta name="application-name" content={app?.name ?? 'Cornerstone'} />
     <meta name="format-detection" content="telephone=no" />
 
     <meta property="og:type" content={type} />

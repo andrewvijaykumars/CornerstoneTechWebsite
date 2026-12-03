@@ -164,7 +164,7 @@ The Functions also verify the Access token themselves, so these pages stay close
    `npx wrangler pages secret put GITHUB_CLIENT_ID --project-name cornerstonetech` and `npx wrangler pages secret put GITHUB_CLIENT_SECRET --project-name cornerstonetech`. Then redeploy.
 3. Only GitHub accounts listed in `CMS_ALLOWED_USERS` (`wrangler.toml`; currently `andrewvijaykumars`) can sign in. Others are refused and their token is revoked. They also need **write** access to the repository to save.
 
-The editor is branded **Cornerstone Tech** (`app_title` in `public/cms/config.yml`) and is an installable app with its own manifest (`public/cms/manifest.webmanifest`, scope `/cms/`):
+The editor is branded **Cornerstone Tech** (`app_title` in `public/cms/config.yml`) and is an installable app with its own manifest (`public/cms/manifest.webmanifest`, scope `/cms/`). The leads dashboard is a second installable app, **Cornerstone Leads** (`public/admin/manifest.webmanifest`, scope `/admin/`). Both manifests are fetched with credentials, so they work behind Cloudflare Access. To install either one, sign in first, then:
 - **Chrome or Edge:** use the install icon in the address bar.
 - **iPhone or iPad:** use **Share → Add to Home Screen**.
 - **Android:** use **⋮ → Install app**.

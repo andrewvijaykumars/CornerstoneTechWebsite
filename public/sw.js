@@ -74,8 +74,8 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/') || url.pathname === '/sw.js') return;
-  // The editor (/cms/) is never cached; when offline, show the offline notice instead of a browser error.
-  if (url.pathname.startsWith('/cms/') && request.mode === 'navigate') {
+  // The editor and the leads dashboard are never cached; when offline, show the offline notice instead of a browser error.
+  if (/^\/(cms|admin)\//.test(url.pathname) && request.mode === 'navigate') {
     event.respondWith(fetch(request).catch(async () => (await caches.match(OFFLINE_URL)) || Response.error()));
     return;
   }
