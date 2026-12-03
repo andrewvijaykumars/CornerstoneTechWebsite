@@ -21,6 +21,50 @@ Once step 3 is done, rebuild **without** `PUBLIC_LEAD_CAPTURE=0`, then `npm run 
 **Important:** until then, deploy manually with `PUBLIC_LEAD_CAPTURE=0`:
 `$env:PUBLIC_LEAD_CAPTURE='0'; npm run deploy` (PowerShell), or set the repository variable `PUBLIC_LEAD_CAPTURE=0` for automatic deploys.
 
+## Security posture (audited 3 December 2026)
+
+**Private areas** (`/admin`, `/api/admin`, `/cms`, `/api/cms`):
+- Cloudflare Access application "Cornerstone private" covers them.
+  - Login: GitHub only, opening the sign-in page directly.
+  - Who's allowed: only `andrewvijaykumars@cornerstonetech.co.in`.
+  - Sessions: 24 hours, using a binding cookie that is HttpOnly and SameSite=Lax.
+- The Pages Functions verify the Access token again, so these paths return 401 on `*.pages.dev`.
+- The editor additionally requires the GitHub account `andrewvijaykumars` (`CMS_ALLOWED_USERS`). Its OAuth tokens expire.
+
+**Cloudflare zone:**
+- SSL Full (strict), TLS 1.2 minimum, TLS 1.3, Always Use HTTPS and Automatic HTTPS Rewrites.
+- Edge HSTS: 2 years, including subdomains, preload, nosniff.
+- DNSSEC is active.
+- CAA allows only `letsencrypt.org` and `pki.goog`, with incident reports to `letsconnect@`.
+- Bot Fight Mode and Browser Integrity Check are on.
+- Rate limiting rule "API flood protection": 30 requests per 10 s per IP on `/api/`, blocked for 10 s. The Functions have their own per-endpoint limits on top.
+- Response headers (`public/_headers` and the Functions): a strict CSP with no inline scripts, frame denial, nosniff, referrer and permissions policies, and COOP/CORP.
+
+**Cloudflare account:** 2FA (authenticator app) is on, you're the only member, and there are no API tokens. Zero Trust is on the Free plan, which has no automatic charges.
+
+**GitHub repository:**
+- Only you have access. There are no deploy keys or webhooks.
+- Secret protection and push protection are on.
+- Dependabot alerts, security updates and malware alerts are on.
+- CodeQL is on, with Copilot Autofix, and private vulnerability reporting is enabled.
+- `main` can't be force-pushed or deleted, and admins can't bypass that.
+- Actions:
+  - only your own and GitHub-created actions are allowed, pinned to exact commits
+  - default permissions are read-only
+  - Actions can't approve pull requests
+  - workflows from any outside contributor need approval
+
+**GitHub account:**
+- 2FA with an authenticator app; only your own sessions are active.
+- The only authorised OAuth apps are your two Cornerstone apps.
+- One fine-grained token, `cornerstone_website`, expiring 2 January 2027. There are no classic tokens or SSH keys.
+
+**Recommended manual steps:**
+- Add a passkey to GitHub and Cloudflare.
+- Remove SMS as a GitHub 2FA fallback.
+- Keep recovery codes offline.
+- Once DMARC reports look clean, consider moving DMARC from `p=quarantine` to `p=reject`.
+
 ## How it works
 
 ```
