@@ -151,37 +151,194 @@ for (const [name, engine, ctxOpts] of profiles.filter(([n, e]) => !only || only.
     }
   }
 
-  // Mobile navigation: open the menu, every link must be reachable and clickable, Escape closes.
-  const toggle = page.locator('.nav__toggle');
-  await page.goto(BASE + '/about/');
-  await page.waitForTimeout(1200);
-  if (await toggle.isVisible()) {
-    current = 'menu';
-    await toggle.click();
-    await page.waitForTimeout(1200);
-    const menu = await page.evaluate(() => {
-      const res = [];
-      for (const a of document.querySelectorAll('#nav-links a')) {
-        const r = a.getBoundingClientRect();
-        if (r.bottom > innerHeight || r.top < 0) res.push(`menu link off-screen: ${a.textContent.trim()}`);
-        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-        if (hit && hit !== a && !a.contains(hit)) res.push(`menu link covered: ${a.textContent.trim()} by ${hit.tagName.toLowerCase()}.${hit.className}`);
-      }
-      return { open: document.documentElement.classList.contains('menu-open'), res };
-    });
-    if (!menu.open) add(name, 'menu', 'menu did not open');
-    for (const m of menu.res) add(name, 'menu', m);
-    if (SHOTS) {
-      shooting = true;
-      await page.screenshot({ path: `test-results/devices/${name.replace(/[^\w]+/g, '_')}_menu.png`, caret: 'initial' });
-      await page.waitForTimeout(200);
-      shooting = false;
+  // ---------- Feature checks (every profile) ----------
+  const check = async (label, fn) => {
+    current = label;
+    const t = Date.now();
+    try {
+      const problem = await fn();
+      if (process.env.TIMING) console.log(`  ${name} ${label} ${Date.now() - t}ms`);
+      if (problem) add(name, label, problem);
+    } catch (e) {
+      add(name, label, `failed: ${e.message.split('\n')[0].slice(0, 160)}`);
     }
-    await page.locator('#nav-links a[href="/insights/"]').click();
-    await page.waitForURL('**/insights/', { timeout: 10000 }).catch(() => add(name, 'menu', 'menu link did not navigate'));
-    await page.waitForTimeout(800);
-    if (await page.evaluate(() => document.documentElement.classList.contains('menu-open'))) add(name, 'menu', 'menu still open after navigating');
+  };
+  const open = async (u, wait = 1200) => {
+    await page.goto(BASE + u, { waitUntil: 'load', timeout: 45000 });
+    await page.waitForTimeout(wait);
+  };
+  const scrollTo = (y) => page.evaluate((y) => window.scrollTo(0, y), y);
+  const isOpen = () => page.evaluate(() => document.documentElement.classList.contains('menu-open'));
+  const toggle = page.locator('.nav__toggle');
+
+  // Mobile menu: must cover the whole screen and expose every link, at the top AND after scrolling (frosted header).
+  const menuState = async (label, u, prep) => {
+    await check(label, async () => {
+      await open(u, u === '/' ? 5500 : 1200);
+      await prep();
+      if (!(await toggle.isVisible())) return 'menu button not visible';
+      await toggle.click();
+      await page.waitForTimeout(1300);
+      if (!(await isOpen())) return 'menu did not open';
+      const res = await page.evaluate(() => {
+        const out = [];
+        const panel = document.querySelector('#nav-links');
+        const r = panel.getBoundingClientRect();
+        if (r.top > 1 || r.left > 1 || r.right < innerWidth - 1 || r.bottom < innerHeight - 1) out.push(`menu panel does not cover the screen: ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)} vs ${innerWidth}x${innerHeight}`);
+        for (const a of panel.querySelectorAll('a')) {
+          const b = a.getBoundingClientRect();
+          const label = a.textContent.trim();
+          if (b.top < 0 || b.bottom > innerHeight || b.left < 0 || b.right > innerWidth) out.push(`menu link off-screen: ${label}`);
+          else {
+            const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+            if (!hit || (hit !== a && !a.contains(hit))) out.push(`menu link not tappable: ${label} (hit ${hit ? hit.tagName.toLowerCase() + '.' + hit.className : 'nothing'})`);
+            if (Number(getComputedStyle(a).opacity) < 0.9) out.push(`menu link not fully shown: ${label}`);
+          }
+        }
+        return out;
+      });
+      if (SHOTS) {
+        shooting = true;
+        await page.screenshot({ path: `test-results/devices/${name.replace(/[^\w]+/g, '_')}_${label.replace(/[^\w]+/g, '_')}.png`, caret: 'initial' });
+        await page.waitForTimeout(200);
+        shooting = false;
+      }
+      const yBefore = await page.evaluate(() => scrollY);
+      await toggle.click();
+      await page.waitForTimeout(900);
+      if (await isOpen()) res.push('close button did not close the menu');
+      const yAfter = await page.evaluate(() => scrollY);
+      if (Math.abs(yAfter - yBefore) > 8) res.push(`page jumped ${Math.round(yAfter - yBefore)}px when the menu closed`);
+      await toggle.click();
+      await page.waitForTimeout(700);
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(700);
+      if (await isOpen()) res.push('Escape did not close the menu');
+      return res.join(' | ');
+    });
+  };
+  if (await page.goto(BASE + '/about/').then(() => toggle.isVisible())) {
+    await menuState('menu at top', '/about/', async () => {});
+    await menuState('menu after scrolling', '/about/', async () => {
+      await scrollTo(1600);
+      await page.waitForTimeout(700);
+      await scrollTo(1300); // scroll up a little so the header slides back in, frosted
+      await page.waitForTimeout(900);
+    });
+    await menuState('menu on scrolled home', '/', async () => {
+      await scrollTo(2400);
+      await page.waitForTimeout(700);
+      await scrollTo(2100);
+      await page.waitForTimeout(900);
+    });
+    await check('menu navigation', async () => {
+      await open('/about/');
+      await scrollTo(900);
+      await page.waitForTimeout(500);
+      await scrollTo(700);
+      await page.waitForTimeout(800);
+      await toggle.click();
+      await page.waitForTimeout(1200);
+      await page.locator('#nav-links a[href="/insights/"]').click();
+      await page.waitForURL('**/insights/', { timeout: 10000 });
+      await page.waitForTimeout(800);
+      if (await isOpen()) return 'menu still open after navigating';
+      if ((await page.evaluate(() => getComputedStyle(document.documentElement).overflow)) === 'hidden') return 'page scroll still locked after navigating';
+    });
   }
+
+  await check('faq', async () => {
+    await open('/');
+    await page.waitForTimeout(4500);
+    const q = page.locator('.faq__q').first();
+    await q.scrollIntoViewIfNeeded();
+    await q.click();
+    await page.waitForTimeout(700);
+    if ((await q.getAttribute('aria-expanded')) !== 'true') return 'FAQ did not open';
+    const vis = await page.locator('.faq__a').first().evaluate((el) => getComputedStyle(el).visibility);
+    if (vis !== 'visible') return 'opened FAQ answer is not visible';
+  });
+  await check('service finder', async () => {
+    const tab = page.locator('[data-finder] [role=tab]').nth(2);
+    await tab.scrollIntoViewIfNeeded();
+    await tab.click();
+    if ((await tab.getAttribute('aria-selected')) !== 'true') return 'finder tab did not select';
+    if ((await page.locator('.finder__panel[data-active]').count()) !== 1) return 'finder panel not shown';
+  });
+  await check('industries', async () => {
+    const title = page.locator('[data-ind-title]');
+    const before = await title.textContent();
+    const tab = page.locator('[data-ind] [role=tab]').nth(3);
+    await tab.scrollIntoViewIfNeeded();
+    await tab.click();
+    await page.waitForTimeout(300);
+    if ((await title.textContent()) === before) return 'industry tab did not change the panel';
+  });
+  await check('copy email', async () => {
+    await open('/contact/');
+    const btn = page.locator('.letter [data-copy]');
+    await btn.scrollIntoViewIfNeeded();
+    await btn.click();
+    await page.waitForTimeout(700);
+    if (!(await page.locator('.toast.is-open').count())) return 'no confirmation toast after copying';
+    const box = await page.locator('.toast.is-open').boundingBox();
+    const vw = await page.evaluate(() => innerWidth);
+    if (box.x < 0 || box.x + box.width > vw) return 'toast does not fit the screen';
+  });
+  await check('back to top', async () => {
+    await open('/about/');
+    await page.evaluate(() => window.scrollTo(0, Math.max(2500, innerHeight * 1.6)));
+    await page.waitForTimeout(800);
+    const btn = page.locator('.to-top');
+    if (!(await btn.evaluate((el) => el.classList.contains('is-on')))) return 'back-to-top button did not appear';
+    await btn.click();
+    await page.waitForTimeout(2200);
+    const y = await page.evaluate(() => scrollY);
+    if (y > 60) return `back-to-top left the page at ${Math.round(y)}px`;
+  });
+  await check('mobile dock', async () => {
+    if (!(await page.evaluate(() => matchMedia('(max-width: 56rem)').matches))) return;
+    await open('/about/');
+    await scrollTo(1400);
+    await page.waitForTimeout(900);
+    if (!(await page.locator('.dock').evaluate((el) => el.classList.contains('is-on')))) return 'dock did not appear after scrolling';
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page.waitForTimeout(1200);
+    if (await page.locator('.dock').evaluate((el) => el.classList.contains('is-on'))) return 'dock still covering the footer';
+  });
+  await check('share links', async () => {
+    await open('/insights/agentic-ai-first-step/');
+    const n = await page.locator('.share a.share__btn').count();
+    if (n < 4) return `only ${n} share links`;
+  });
+  await check('lead form validation', async () => {
+    await open('/whitepapers/ai-readiness-playbook/');
+    const form = page.locator('form.lead-form');
+    if (!(await form.count())) return; // forms switched off in this build
+    await form.locator('input[name=name]').fill('Test');
+    await form.locator('input[name=email]').fill('nope');
+    await form.locator('button[type=submit]').scrollIntoViewIfNeeded();
+    await form.locator('button[type=submit]').click();
+    await page.waitForTimeout(500);
+    const msg = await form.locator('.lead-form__status').textContent();
+    if (!/valid email/i.test(msg)) return `unexpected validation message: "${msg}"`;
+  });
+  await check('privacy switch', async () => {
+    await open('/privacy/');
+    const box = page.locator('[data-track-toggle]');
+    await box.scrollIntoViewIfNeeded();
+    if (await box.isDisabled()) return;
+    await box.click();
+    const v = await page.evaluate(() => localStorage.getItem('cs-track'));
+    await box.click();
+    if (v !== 'off') return 'opt-out was not saved';
+  });
+  await check('404 page', async () => {
+    const res = await page.goto(BASE + '/definitely-missing/');
+    if (res.status() !== 404) return `status ${res.status()}`;
+    if (!(await page.locator('h1').isVisible())) return 'no heading on 404 page';
+  });
+
   await browser.close();
   const mine = issues.filter((i) => i.profile === name).length;
   summary.push(`${name.padEnd(22)} ${engine.padEnd(8)} ${String(mine).padStart(3)} issue(s)  ${Math.round((Date.now() - t0) / 1000)}s`);

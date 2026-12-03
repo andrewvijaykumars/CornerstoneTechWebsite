@@ -41,6 +41,37 @@ test('toast text uses the available width instead of a narrow column', async ({ 
   await ctx.close();
 });
 
+test('mobile menu covers the whole screen after scrolling (frosted header must not clip it)', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const page = await ctx.newPage();
+  await page.goto('/about/');
+  await page.waitForTimeout(800);
+  await page.evaluate(() => scrollTo(0, 1600));
+  await page.waitForTimeout(600);
+  await page.evaluate(() => scrollTo(0, 1300));
+  await page.waitForTimeout(900);
+  await expect(page.locator('.nav')).toHaveClass(/is-scrolled/);
+  await page.locator('.nav__toggle').tap();
+  await page.waitForTimeout(1300);
+  const r = await page.locator('#nav-links').boundingBox();
+  expect(r!.y).toBeLessThanOrEqual(1);
+  expect(r!.height).toBeGreaterThanOrEqual(843);
+  for (const a of await page.locator('#nav-links a').all()) await expect(a).toBeInViewport({ ratio: 1 });
+  await page.locator('.nav__toggle').tap();
+  await expect(page.locator('html')).not.toHaveClass(/menu-open/);
+  await ctx.close();
+});
+
+test('back to top returns to the top of the page', async ({ page }) => {
+  await page.goto('/about/');
+  await page.waitForTimeout(800);
+  await page.evaluate(() => scrollTo(0, 2500));
+  const btn = page.locator('.to-top');
+  await expect(btn).toHaveClass(/is-on/);
+  await btn.click();
+  await expect.poll(() => page.evaluate(() => scrollY), { timeout: 4000 }).toBeLessThan(5);
+});
+
 test('mobile menu fits a short landscape phone and every link is reachable', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
   const page = await ctx.newPage();

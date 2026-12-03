@@ -402,6 +402,12 @@ function initSmoothScroll() {
   gsap.ticker.lagSmoothing(0);
   // Pause smooth scrolling while the mobile menu is open.
   new MutationObserver(() => (html.classList.contains('menu-open') ? lenis?.stop() : lenis?.start())).observe(html, { attributes: true, attributeFilter: ['class'] });
+  // Back-to-top (see initDock in nav.ts) asks for a smooth scroll that Lenis can own.
+  addEventListener('cs:scroll-top', (e) => {
+    if (!lenis) return;
+    e.preventDefault();
+    lenis.scrollTo(0, { duration: 1.2 });
+  });
 }
 
 function staticState() {

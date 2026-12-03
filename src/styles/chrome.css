@@ -198,15 +198,25 @@ html.has-cursor textarea {
 }
 
 /* ---------- Navigation ---------- */
+/* The frosted background lives on ::before. A backdrop-filter (or transform) on .nav itself would become the
+   containing block for the fixed mobile menu inside it and clip the menu to the header bar once scrolled. */
 .nav {
   position: fixed;
   inset: 0 0 auto 0;
   z-index: 100;
   padding-top: var(--safe-t);
-  transition: transform 0.55s var(--ease-out), background 0.4s, border-color 0.4s, backdrop-filter 0.4s;
-  border-bottom: 1px solid transparent;
+  transition: transform 0.55s var(--ease-out);
 }
-.nav.is-scrolled {
+.nav::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-bottom: 1px solid transparent;
+  pointer-events: none;
+  transition: background 0.4s, border-color 0.4s, opacity 0.4s;
+}
+.nav.is-scrolled::before {
   background: rgba(5, 7, 15, 0.7);
   -webkit-backdrop-filter: blur(18px) saturate(1.4);
   backdrop-filter: blur(18px) saturate(1.4);
@@ -214,6 +224,13 @@ html.has-cursor textarea {
 }
 .nav.is-hidden {
   transform: translateY(-110%);
+}
+html.menu-open .nav {
+  transform: none !important; /* beats inline transforms left mid-animation by the intro */
+  transition: none;
+}
+html.menu-open .nav::before {
+  opacity: 0;
 }
 .nav__inner {
   height: var(--nav-h);
@@ -361,17 +378,17 @@ html.has-cursor textarea {
   html.menu-open .nav__links a:not(.btn) {
     opacity: 1;
     transform: none;
-    transition-delay: 0.25s;
+    transition-delay: 0.12s;
   }
-  html.menu-open .nav__links a:nth-child(2) { transition-delay: 0.32s; }
-  html.menu-open .nav__links a:nth-child(3) { transition-delay: 0.39s; }
-  html.menu-open .nav__links a:nth-child(4) { transition-delay: 0.46s; }
-  html.menu-open .nav__links a:nth-child(5) { transition-delay: 0.53s; }
-  html.menu-open .nav__links a:nth-child(6) { transition-delay: 0.6s; }
+  html.menu-open .nav__links a:nth-child(2) { transition-delay: 0.14s; }
+  html.menu-open .nav__links a:nth-child(3) { transition-delay: 0.18s; }
+  html.menu-open .nav__links a:nth-child(4) { transition-delay: 0.22s; }
+  html.menu-open .nav__links a:nth-child(5) { transition-delay: 0.26s; }
+  html.menu-open .nav__links a:nth-child(6) { transition-delay: 0.3s; }
   .nav__links .btn {
     margin: 1.5rem 0 auto;
     opacity: 0;
-    transition: opacity 0.5s 0.6s;
+    transition: opacity 0.4s 0.32s;
   }
   html.menu-open .nav__links .btn {
     opacity: 1;

@@ -136,6 +136,11 @@ export function initDock() {
     { passive: true },
   );
   new MutationObserver(sync).observe(html, { attributes: true, attributeFilter: ['class'] });
-  top?.addEventListener('click', () => setTimeout(() => $<HTMLElement>('.brand')?.focus({ preventScroll: true }), 900));
+  // A button (not an anchor to the fixed header, which barely scrolls and which Lenis' anchor handling hijacks).
+  top?.addEventListener('click', () => {
+    const handled = !dispatchEvent(new CustomEvent('cs:scroll-top', { cancelable: true }));
+    if (!handled) scrollTo({ top: 0, behavior: html.classList.contains('rm') ? 'auto' : 'smooth' });
+    setTimeout(() => $<HTMLElement>('.brand')?.focus({ preventScroll: true }), 900);
+  });
   sync();
 }
