@@ -22,24 +22,12 @@ function page(origin: string, status: 'success' | 'error', content: unknown): Re
 (function () {
   var handshake = ${js(handshake)};
   var message = ${js(message)};
-  function deliver() {
-    if (!window.opener) return;
-    try { window.opener.postMessage(message, '*'); } catch (err) {}
-  }
-  // Deliver the result straight to the editor (Decap/Sveltia accept the final authorization message
-  // directly), then keep the handshake so the editor can close this window.
-  deliver();
-  var done = false;
-  function receive(e) {
-    if (e.data !== handshake) return;
-    deliver();
-    if (!done) {
-      done = true;
-      window.removeEventListener('message', receive);
-      setTimeout(function () { window.close(); }, 200);
-    }
-  }
-  window.addEventListener('message', receive);
+  // Sveltia/Decap opens this popup, echoes the handshake, then accepts the authorization message on
+  // the echo's origin and closes the window itself. Do not close it here.
+  window.addEventListener('message', function (ev) {
+    if (ev.data !== handshake) return;
+    if (window.opener) { try { window.opener.postMessage(message, ev.origin); } catch (err) {} }
+  });
   if (window.opener) { try { window.opener.postMessage(handshake, '*'); } catch (err) {} }
 })();
 </script></body></html>`;
@@ -99,5 +87,5 @@ export const onRequestGet = async ({ request, env }: Ctx) => {
     }
   }
   console.log('CMS sign-in succeeded');
-  return page(origin, 'success', { token: data.access_token, provider: 'github' });
+  return page(origin, 'success', { provider: 'github', token: data.access_token });
 };
