@@ -7,30 +7,40 @@ const escapeHtml = (s: string) =>
 
 function page(origin: string, status: 'success' | 'error', content: unknown): Response {
   const nonce = crypto.randomUUID().replace(/-/g, '');
+  const handshake = 'authorizing:github';
   const message = `authorization:github:${status}:${JSON.stringify(content)}`;
-  // Escape "<" so no value can close the script element. Char code 92 is a backslash, so
-  // JSON.stringify output never contains a literal "<".
+  // Escape "<" so no value can close the script element (char 92 is a backslash).
   const js = (v: unknown) => JSON.stringify(v).split('<').join(String.fromCharCode(92) + 'u003c');
-  // The token is delivered only through postMessage (to the same-origin opener); the visible page never prints it.
   const heading = status === 'error' ? 'Sign-in problem' : 'Signing in…';
   const visible =
     status === 'error'
       ? escapeHtml((content as { message?: string }).message ?? 'Sign-in failed. Please try again.')
       : 'Signing you in… You can close this window if it does not close by itself.';
   const html = `<!doctype html><html><head><meta charset="utf-8"><title>${heading}</title></head><body><p>${visible}</p>
-<p><a href="/cms/">Return to the editor</a></p>
+<p><a href="${origin}/cms/">Return to the editor</a></p>
 <script nonce="${nonce}">
 (function () {
-  var origin = ${js(origin)};
+  var handshake = ${js(handshake)};
   var message = ${js(message)};
+  function deliver() {
+    if (!window.opener) return;
+    try { window.opener.postMessage(message, '*'); } catch (err) {}
+  }
+  // Deliver the result straight to the editor (Decap/Sveltia accept the final authorization message
+  // directly), then keep the handshake so the editor can close this window.
+  deliver();
+  var done = false;
   function receive(e) {
-    if (e.origin !== origin) return;
-    window.removeEventListener('message', receive);
-    if (window.opener) { try { window.opener.postMessage(message, origin); } catch (err) {} }
-    setTimeout(function () { window.close(); }, 200);
+    if (e.data !== handshake) return;
+    deliver();
+    if (!done) {
+      done = true;
+      window.removeEventListener('message', receive);
+      setTimeout(function () { window.close(); }, 200);
+    }
   }
   window.addEventListener('message', receive);
-  if (window.opener) { try { window.opener.postMessage('authorizing:github', origin); } catch (err) {} }
+  if (window.opener) { try { window.opener.postMessage(handshake, '*'); } catch (err) {} }
 })();
 </script></body></html>`;
   const res = secure(new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }), `default-src 'none'; script-src 'nonce-${nonce}'; base-uri 'none'; frame-ancestors 'none'`);
