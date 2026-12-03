@@ -14,8 +14,10 @@ export const onRequestGet = async ({ request, env }: Ctx) => {
   gh.searchParams.set('redirect_uri', callback);
   gh.searchParams.set('scope', env.GITHUB_OAUTH_SCOPE || 'public_repo,user:email');
   gh.searchParams.set('state', state);
-  console.log('CMS sign-in: starting GitHub OAuth', { redirect_uri: callback });
   const res = redirect(gh.href, 302);
+  // Keep the OAuth popup in the opener's browsing-context group so window.opener survives the trips
+  // through github.com; otherwise the callback cannot hand the token back and the editor hangs.
+  res.headers.set('Cross-Origin-Opener-Policy', 'unsafe-none');
   res.headers.append('Set-Cookie', `cms_state=${state}; Path=/api/cms/; HttpOnly; Secure; SameSite=Lax; Max-Age=600`);
   return res;
 };
