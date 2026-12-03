@@ -8,8 +8,9 @@ const escapeHtml = (s: string) =>
 function page(origin: string, status: 'success' | 'error', content: unknown): Response {
   const nonce = crypto.randomUUID().replace(/-/g, '');
   const message = `authorization:github:${status}:${JSON.stringify(content)}`;
-  // Escape "<" so no value can close the script element.
-  const js = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c');
+  // Escape "<" so no value can close the script element. Char code 92 is a backslash, so
+  // JSON.stringify output never contains a literal "<".
+  const js = (v: unknown) => JSON.stringify(v).split('<').join(String.fromCharCode(92) + 'u003c');
   // The token is delivered only through postMessage (to the same-origin opener); the visible page never prints it.
   const heading = status === 'error' ? 'Sign-in problem' : 'Signing in…';
   const visible =
@@ -43,7 +44,12 @@ export const onRequestGet = async ({ request, env }: Ctx) => {
   const origin = url.origin;
   const code = url.searchParams.get('code');
   const state = url.searchParams.get('state');
-  const cookie = /(?:^|;\s*)cms_state=([\w-]+)/.exec(request.headers.get('Cookie') ?? '')?.[1];
+  const cookieHeader = request.headers.get('Cookie') ?? '';
+  const cookie = cookieHeader
+    .split(';')
+    .map((c) => c.trim())
+    .find((c) => c.startsWith('cms_state='))
+    ?.slice('cms_state='.length);
   if (!code || !state || !cookie || state !== cookie) {
     console.warn('CMS sign-in: rejected before token exchange', { hasCode: Boolean(code), hasState: Boolean(state), hasCookie: Boolean(cookie) });
     return page(origin, 'error', { message: 'Sign-in expired. Please try again.' });

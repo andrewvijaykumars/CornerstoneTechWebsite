@@ -9,7 +9,8 @@ import { adminIdentity } from '../../../server/access.ts';
 const SIGN_IN_PATHS = new Set(['/api/cms/auth', '/api/cms/callback']);
 
 export const onRequest = async (ctx: Ctx) => {
-  const path = new URL(ctx.request.url).pathname.replace(/\/+$/, '');
+  const rawPath = new URL(ctx.request.url).pathname;
+  const path = rawPath.endsWith('/') ? rawPath.slice(0, -1) : rawPath;
   if (!SIGN_IN_PATHS.has(path) && ctx.env.ACCESS_TEAM_DOMAIN && ctx.env.ACCESS_AUD && !(await adminIdentity(ctx.request, ctx.env))) {
     return json({ ok: false, message: 'Unauthorised' }, 401);
   }
