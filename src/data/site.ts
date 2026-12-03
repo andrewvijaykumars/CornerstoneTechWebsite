@@ -17,8 +17,11 @@ export const site = {
 
 // Public (non-secret) keys. Secrets live only in Cloudflare Pages settings; see docs/LEADS.md.
 export const integrations = {
-  // Cloudflare Turnstile site key. The default is Cloudflare's always-pass test key, so replace it before launch.
-  turnstileSiteKey: import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '1x00000000000000000000AA',
+  // Cloudflare Turnstile site key (public). Dev and test builds (PUBLIC_SHOW_DRAFTS=1) use Cloudflare's always-pass
+  // test key because the real widget only accepts cornerstonetech.co.in, www and the pages.dev address.
+  turnstileSiteKey:
+    import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ||
+    (import.meta.env.DEV || import.meta.env.PUBLIC_SHOW_DRAFTS === '1' ? '1x00000000000000000000AA' : '0x4AAAAAAGdk9zfdcTkUUeAq'),
   // Cloudflare Web Analytics token (Analytics & Logs > Web Analytics > Add site > manual JS snippet). Empty disables it.
   webAnalyticsToken: import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN || '',
   // Address that sends confirmation and whitepaper emails (must match EMAIL_FROM in wrangler.toml).

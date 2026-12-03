@@ -10,11 +10,12 @@ This guide explains how the website turns readers into potential customers, how 
 | D1 database `cornerstone-leads` (migrated); `TOKEN_SECRET` and `IP_SALT` secrets | **Done** |
 | Sign-up forms | **Off:** deployed with `PUBLIC_LEAD_CAPTURE=0`, so each form shows a "write to us" email button instead |
 | Whitepaper PDF storage (R2) | **Waiting:** enable R2 in the Cloudflare dashboard, run step 1, then uncomment `[[r2_buckets]]` in `wrangler.toml` |
-| Confirmation and whitepaper emails (Resend), Turnstile keys | **Waiting:** steps 2, 3 and 5 |
+| Confirmation and whitepaper emails (Resend) | **Waiting:** step 3 |
+| Turnstile bot protection | **Done:** widget "Cornerstone lead forms" (Managed; cornerstonetech.co.in, www, pages.dev); site key in `site.ts`, `TURNSTILE_SECRET` set |
 | `/admin/` dashboard | **Locked** (returns 401) until Cloudflare Access is set up (step 6) |
 | Web Analytics, CMS sign-in, automatic deploys | **Waiting:** steps 4, 7 and 8 |
 
-Once steps 2, 3 and 5 are done, rebuild **without** `PUBLIC_LEAD_CAPTURE=0`, then `npm run deploy`, to switch the forms on. While Resend or Turnstile is missing, the API refuses sign-ups with a polite message and stores nothing.
+Once step 3 is done, rebuild **without** `PUBLIC_LEAD_CAPTURE=0`, then `npm run deploy`, to switch the forms on. While Resend is missing, the API refuses sign-ups with a polite message and stores nothing.
 
 **Important:** until then, deploy manually with `PUBLIC_LEAD_CAPTURE=0`:
 `$env:PUBLIC_LEAD_CAPTURE='0'; npm run deploy` (PowerShell), or set the repository variable `PUBLIC_LEAD_CAPTURE=0` for automatic deploys.
