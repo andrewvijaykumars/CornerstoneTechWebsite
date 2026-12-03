@@ -1,0 +1,77 @@
+# Sveltia CMS configuration (Decap-compatible). Editors sign in with GitHub at https://cornerstonetech.co.in/cms/
+# Every save is a commit to `main`; the deploy workflow then rebuilds the site. New entries start as drafts.
+backend:
+  name: github
+  repo: andrewvijaykumars/CornerstoneTechWebsite
+  branch: main
+  base_url: https://cornerstonetech.co.in
+  auth_endpoint: api/cms/auth
+  commit_messages:
+    create: 'Insights: create {{collection}} "{{slug}}"'
+    update: 'Insights: update {{collection}} "{{slug}}"'
+    delete: 'Insights: delete {{collection}} "{{slug}}"'
+    uploadMedia: 'Insights: upload "{{path}}"'
+    deleteMedia: 'Insights: delete "{{path}}"'
+
+site_url: https://cornerstonetech.co.in
+logo_url: /icons/icon.svg
+media_folder: public/uploads
+public_folder: /uploads
+
+collections:
+  - name: blog
+    label: Articles
+    label_singular: Article
+    description: Blog posts shown under Insights. Leave "Draft" on until you are ready to publish.
+    folder: src/content/blog
+    create: true
+    extension: md
+    format: frontmatter
+    slug: '{{slug}}'
+    preview_path: insights/{{slug}}/
+    sortable_fields: [date, title]
+    summary: '{{title}} ({{date}})'
+    fields:
+      - { label: Title, name: title, widget: string, pattern: ['^.{5,120}$', 'Between 5 and 120 characters'] }
+      - { label: Summary, name: description, widget: text, hint: 'Shown in search results and social cards. Up to 220 characters.', pattern: ['^[\s\S]{20,220}$', 'Between 20 and 220 characters'] }
+      - { label: Publish date, name: date, widget: datetime, format: 'YYYY-MM-DD', time_format: false }
+      - { label: Updated on, name: updated, widget: datetime, format: 'YYYY-MM-DD', time_format: false, required: false }
+      - { label: Author, name: author, widget: string, default: Cornerstone Team }
+      - { label: Topics, name: tags, widget: list, default: [], hint: 'For example AI, Cloud, Data, Security' }
+      - { label: Cover image, name: cover, widget: image, required: false, hint: '1200 x 630 works best for social sharing' }
+      - { label: Cover description, name: coverAlt, widget: string, required: false, hint: 'Describe the image for people using screen readers' }
+      - label: Related whitepaper
+        name: whitepaper
+        widget: relation
+        collection: whitepapers
+        value_field: '{{slug}}'
+        search_fields: [title]
+        display_fields: [title]
+        required: false
+        hint: Shows a "Get the whitepaper" offer under the article.
+      - { label: Draft, name: draft, widget: boolean, default: true, hint: 'Drafts are never published. Switch off to publish.' }
+      - { label: Article, name: body, widget: markdown }
+
+  - name: whitepapers
+    label: Whitepapers
+    label_singular: Whitepaper
+    description: >-
+      Gated downloads. First upload the PDF at /admin/ (or to the R2 bucket), then enter the same key in "PDF file key".
+      The PDF is never published openly; readers receive a private link by email.
+    folder: src/content/whitepapers
+    create: true
+    extension: md
+    format: frontmatter
+    slug: '{{slug}}'
+    preview_path: whitepapers/{{slug}}/
+    fields:
+      - { label: Title, name: title, widget: string }
+      - { label: Summary, name: summary, widget: text, pattern: ['^[\s\S]{20,260}$', 'Between 20 and 260 characters'] }
+      - { label: Publish date, name: date, widget: datetime, format: 'YYYY-MM-DD', time_format: false }
+      - { label: Pages, name: pages, widget: number, value_type: int, required: false }
+      - { label: Topics, name: topics, widget: list, default: [] }
+      - { label: Cover image, name: cover, widget: image, required: false }
+      - { label: PDF file key, name: file, widget: string, pattern: ['^whitepapers/[a-z0-9-]+\.pdf$', 'Like whitepapers/my-paper.pdf'] }
+      - { label: Key takeaways, name: takeaways, widget: list, default: [] }
+      - { label: Draft, name: draft, widget: boolean, default: true }
+      - { label: Introduction, name: body, widget: markdown }

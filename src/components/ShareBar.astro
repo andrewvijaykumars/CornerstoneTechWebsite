@@ -1,0 +1,26 @@
+---
+import Icon from './Icon.astro';
+import { shareLinks } from '../data/content';
+
+interface Props {
+  url: string;
+  title: string;
+  campaign: string;
+}
+const { url, title, campaign } = Astro.props;
+const links = shareLinks(url, title, campaign);
+const copyUrl = new URL(url);
+copyUrl.searchParams.set('utm_source', 'copy');
+copyUrl.searchParams.set('utm_medium', 'social');
+copyUrl.searchParams.set('utm_campaign', campaign);
+---
+<div class="share" data-share data-title={title} data-url={copyUrl.href}>
+  <p class="share__label">Share this</p>
+  <ul class="share__list">
+    <li class="share__native" hidden><button type="button" class="share__btn" data-share-native data-track="share" data-track-meta="native" aria-label="Share using your device"><Icon name="share" /></button></li>
+    {links.map((l) => (
+      <li><a class="share__btn" href={l.href} target="_blank" rel="noopener noreferrer" data-track="share" data-track-meta={l.id} aria-label={`Share on ${l.label}`}><Icon name={l.id === 'email' ? 'mail' : l.id} /></a></li>
+    ))}
+    <li><button type="button" class="share__btn" data-copy={copyUrl.href} data-copy-label="Link copied" data-track="share" data-track-meta="copy" aria-label="Copy link"><Icon name="link" /></button></li>
+  </ul>
+</div>

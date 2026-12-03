@@ -4,36 +4,58 @@ import PageHero from '../components/PageHero.astro';
 import { site } from '../data/site';
 ---
 <Base title="Privacy Policy" description="How Cornerstone Tech Advisory LLP collects, uses and protects personal data.">
-  <PageHero title="Privacy Policy" lead="Last updated: 24 November 2026" crumbs={[{ label: 'Privacy Policy' }]} />
+  <PageHero title="Privacy Policy" lead="Last updated: 3 December 2026" crumbs={[{ label: 'Privacy Policy' }]} />
   <section class="container pb-section">
     <div class="prose">
-      <p>This policy explains how {site.name} ("Cornerstone", "we", "us") handles personal data when you visit this website or contact us. We aim to follow the Digital Personal Data Protection Act, 2023 (India) and, where it applies, the GDPR.</p>
+      <p>This policy explains how {site.name} ("Cornerstone", "we", "us") handles personal data when you visit this website, read our insights, download a whitepaper or contact us. We aim to follow the Digital Personal Data Protection Act, 2023 (India) and, where it applies, the GDPR.</p>
 
       <h2>What we collect</h2>
       <ul>
-        <li><strong>Emails you send us.</strong> Your name, email address, company and the contents of your message when you email letsconnect@cornerstonetech.co.in. Our mailbox is hosted by Zoho Mail.</li>
-        <li><strong>Technical data.</strong> Basic security logs held by our hosting provider, and aggregate, cookie-free usage statistics if website analytics are enabled.</li>
+        <li><strong>Emails you send us.</strong> Your name, email address, company and the contents of your message when you email {site.email}. Our mailbox is hosted by Zoho Mail.</li>
+        <li><strong>Whitepaper and newsletter sign-ups.</strong> Your email address and, for whitepapers, your name and (optionally) company; which whitepaper you asked for; and a record of the consent you gave (what you agreed to, the wording, the page and the time).</li>
+        <li><strong>Anonymous reading activity.</strong> To understand which topics are useful, our site keeps a random identifier in your browser's local storage (not a cookie) and records the pages you view, whether you read an article to the end, clicks on share or contact buttons, and how you arrived (for example a LinkedIn share or a search engine). We do not store your IP address; a one-way hash of it is used briefly to stop abuse.</li>
+        <li><strong>Aggregate statistics.</strong> Cloudflare Web Analytics counts visits without cookies and without identifying you.</li>
+        <li><strong>Security data.</strong> Cloudflare Turnstile checks that sign-up forms are used by people rather than bots. Our hosting provider keeps basic security logs.</li>
       </ul>
+
+      <h2>When reading activity is linked to you</h2>
+      <p>Reading activity stays anonymous unless you confirm your email address through a whitepaper or newsletter form. When you do, and only with the consent you give on that form, we link the activity from that browser to your email so our follow-up can be relevant. For example, we can see that you read several articles about AI. We use this to prioritise who we reach out to. It is never sold or shared for advertising.</p>
 
       <h2>How we use it</h2>
       <ul>
         <li>To reply to your enquiry and provide the services you ask about.</li>
+        <li>To send you the whitepaper you requested and, if you opted in, our insights emails (about once a month).</li>
+        <li>To understand which content is useful and to follow up personally with people who are interested in our services.</li>
         <li>To keep the website secure and prevent abuse.</li>
         <li>To meet legal and contractual obligations.</li>
       </ul>
-      <p>We do not sell personal data and we do not use advertising trackers.</p>
+      <p>We do not sell personal data and we do not use advertising trackers or third-party cookies.</p>
+
+      <h2>Your choices</h2>
+      <ul>
+        <li>Every email we send has an unsubscribe link that works with one click.</li>
+        <li>If your browser sends a Global Privacy Control or Do Not Track signal, we do not record any reading activity.</li>
+        <li>You can switch reading insights off for this browser here:</li>
+      </ul>
+      <p class="toggle-row"><label class="check"><input type="checkbox" data-track-toggle checked /><span>Allow anonymous reading insights in this browser</span></label></p>
+      <p data-track-note hidden>Your browser asks sites not to track you, so reading insights are already off.</p>
 
       <h2>Who processes it</h2>
-      <p>Our website is hosted by Cloudflare. Email is handled by Zoho Mail. These providers process data only on our instructions and under appropriate safeguards.</p>
+      <p>Our website, its database (Cloudflare D1), file storage (Cloudflare R2), bot protection (Cloudflare Turnstile) and visit statistics (Cloudflare Web Analytics) are provided by Cloudflare. Confirmation and whitepaper emails are sent through Resend. Our mailbox is provided by Zoho Mail. These providers process data only on our instructions and under appropriate safeguards. Some may process data outside India.</p>
 
       <h2>Cookies and storage</h2>
-      <p>This site does not set tracking cookies. Your browser may store a service-worker cache so the site loads quickly and works offline, and a session flag that remembers whether you have already seen the intro animation.</p>
+      <p>This site does not set tracking cookies. Your browser may store a service-worker cache so the site loads quickly and works offline, a session flag that remembers whether you have already seen the intro animation, and the random reading-insights identifier described above (unless you have switched it off).</p>
 
       <h2>Retention</h2>
-      <p>We keep your emails only as long as we need them to help you, and for a reasonable time afterwards for our records, unless the law requires longer.</p>
+      <ul>
+        <li>Sign-ups that are never confirmed are deleted after 30 days.</li>
+        <li>Detailed reading activity is deleted after 13 months; we keep only aggregate totals.</li>
+        <li>Confirmed contacts are kept until you unsubscribe and ask us to delete them, or until they are no longer needed.</li>
+        <li>Emails you send us are kept only as long as we need them to help you, and for a reasonable time afterwards for our records, unless the law requires longer.</li>
+      </ul>
 
       <h2>Your rights</h2>
-      <p>You may ask to access, correct or erase your personal data, withdraw consent, or raise a grievance. Email <a class="email-line" href={`mailto:${site.email}`}>{site.email}</a> and we will respond within a reasonable time.</p>
+      <p>You may ask to access, correct or erase your personal data, withdraw consent, nominate someone to exercise your rights, or raise a grievance. Email <a class="email-line" href={`mailto:${site.email}`}>{site.email}</a> and we will respond within a reasonable time. Withdrawing consent does not affect processing that happened before.</p>
 
       <h2>Changes</h2>
       <p>We may update this policy from time to time. The date above shows when it was last revised.</p>

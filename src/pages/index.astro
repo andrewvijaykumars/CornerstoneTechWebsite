@@ -6,6 +6,8 @@ import Faq from '../components/Faq.astro';
 import Cta from '../components/Cta.astro';
 import Purpose from '../components/Purpose.astro';
 import ServiceFinder from '../components/ServiceFinder.astro';
+import PostCard from '../components/PostCard.astro';
+import { getPosts, readingMinutes } from '../data/content';
 import { site, technologies, audiences, chapters, ways, promises } from '../data/site';
 import { services } from '../data/services';
 import { industries } from '../data/industries';
@@ -14,6 +16,7 @@ const rowA = [...technologies.rowA, ...technologies.rowA];
 const rowB = [...technologies.rowB, ...technologies.rowB];
 const kineticA = ['Listen', 'Understand', 'Build', 'Care'];
 const kineticB = ['Empathy', 'Honesty', 'Craft', 'Trust'];
+const latest = (await getPosts()).slice(0, 3);
 ---
 <Base home>
   <!-- HERO -->
@@ -191,6 +194,19 @@ const kineticB = ['Empathy', 'Honesty', 'Craft', 'Trust'];
       ))}
     </ul>
   </section>
+
+  {latest.length > 0 && (
+    <section class="section container" id="insights" aria-labelledby="insights-title">
+      <header class="section-head">
+        <p class="section-tag reveal">Insights</p>
+        <h2 id="insights-title" class="section-title" data-split>Fresh thinking, <span class="grad">plainly told.</span></h2>
+      </header>
+      <div class="cards post-grid">
+        {latest.map((p) => <PostCard href={`/insights/${p.id}/`} title={p.data.title} text={p.data.description} date={p.data.date} tags={p.data.tags} minutes={readingMinutes(p.body)} />)}
+      </div>
+      <p class="reveal"><a class="link-arrow" href="/insights/">All insights and whitepapers<Icon name="arrow" /></a></p>
+    </section>
+  )}
 
   <!-- FAQ -->
   <section class="section container" id="faq" aria-labelledby="faq-title">

@@ -1,0 +1,15 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHero from '../../components/PageHero.astro';
+import Icon from '../../components/Icon.astro';
+import { integrations } from '../../data/site';
+---
+<Base title="Check your inbox" noindex hideDock>
+  <PageHero tag="Almost there" title="Please check" accent="your inbox." lead="We have sent you an email with a link to confirm your address. Once you click it, we will send what you asked for straight away." />
+  <section class="container pb-section">
+    <div class="prose">
+      <p><Icon name="mail" /> The email comes from <strong>{integrations.senderEmail}</strong>. If it has not arrived within a few minutes, please check your spam or promotions folder.</p>
+      <p>Did not get it? You can <a href="/insights/#subscribe">try again</a> with a different address.</p>
+    </div>
+  </section>
+</Base>

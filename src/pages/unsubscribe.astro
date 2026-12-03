@@ -1,0 +1,18 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+---
+<Base title="Unsubscribe" noindex hideDock>
+  <PageHero tag="Email preferences" title="Unsubscribe from" accent="our emails." />
+  <section class="container pb-section">
+    <div class="prose" data-unsub>
+      <form method="post" action="/api/unsubscribe" data-unsub-form>
+        <input type="hidden" name="t" value="" />
+        <p>Click the button below and we will stop sending you insights and whitepaper emails. This takes effect immediately.</p>
+        <button class="btn btn--glow" type="submit"><span>Unsubscribe me</span></button>
+      </form>
+      <p data-unsub-done hidden>You have been unsubscribed. We are sorry to see you go, and you are always welcome back.</p>
+      <p data-unsub-missing hidden>This page needs the link from one of our emails. Please use the "Unsubscribe" link at the bottom of any email we sent you.</p>
+    </div>
+  </section>
+</Base>

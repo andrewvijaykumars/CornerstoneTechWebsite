@@ -1,4 +1,4 @@
-import { $, toast } from './util';
+import { $ } from './util';
 
 interface InstallEvent extends Event {
   prompt: () => Promise<void>;
@@ -9,24 +9,10 @@ export function initPwa() {
   const secure = location.protocol === 'https:' || location.hostname === 'localhost';
   if ('serviceWorker' in navigator && secure) {
     addEventListener('load', async () => {
-      const hadController = !!navigator.serviceWorker.controller;
       try {
         const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
-        const prompt = (w: ServiceWorker) =>
-          toast('A new version of the site is available.', 'Refresh', () => w.postMessage({ type: 'SKIP_WAITING' }));
-        if (reg.waiting && navigator.serviceWorker.controller) prompt(reg.waiting);
-        reg.addEventListener('updatefound', () => {
-          const w = reg.installing;
-          w?.addEventListener('statechange', () => {
-            if (w.state === 'installed' && navigator.serviceWorker.controller) prompt(w);
-          });
-        });
-        let reloading = false;
-        navigator.serviceWorker.addEventListener('controllerchange', () => {
-          if (reloading || !hadController) return;
-          reloading = true;
-          location.reload();
-        });
+        // Updates apply silently (the worker skips waiting); never interrupt reading with a prompt or a reload.
+        reg.waiting?.postMessage({ type: 'SKIP_WAITING' });
       } catch {
         /* registration is a progressive enhancement */
       }

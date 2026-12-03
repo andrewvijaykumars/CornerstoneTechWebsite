@@ -45,6 +45,13 @@ async function resolveFile(urlPath) {
 
 http
   .createServer(async (req, res) => {
+    // Pages Functions do not run here (use `npm run pages:dev` for them); accept analytics beacons so pages stay error-free.
+    if (req.url.startsWith('/api/track')) {
+      req.resume();
+      res.writeHead(204);
+      res.end();
+      return;
+    }
     let file = await resolveFile(req.url);
     let status = 200;
     if (!file) {

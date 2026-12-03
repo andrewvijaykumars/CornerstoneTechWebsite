@@ -1,0 +1,63 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHero from '../../components/PageHero.astro';
+import PostCard from '../../components/PostCard.astro';
+import LeadForm from '../../components/LeadForm.astro';
+import Icon from '../../components/Icon.astro';
+import { getPosts, getWhitepapers, readingMinutes, slugify } from '../../data/content';
+
+const posts = await getPosts();
+const papers = await getWhitepapers();
+const tags = [...new Set(posts.flatMap((p) => p.data.tags))].sort();
+---
+<Base title="Insights" description="Plain-English articles and whitepapers on AI, cloud, data, security and the technology shaping how organisations work.">
+  <PageHero
+    tag="Insights"
+    title="Thinking out loud about"
+    accent="technology and people."
+    lead="Plain-English articles and practical whitepapers on what is changing in technology, and what it means for the people you serve."
+    crumbs={[{ label: 'Insights' }]}
+  >
+    <p class="insights__rss reveal"><a class="link-arrow" href="/rss.xml"><Icon name="rss" />Follow by RSS</a></p>
+  </PageHero>
+
+  <section class="container pb-section">
+    {tags.length > 0 && (
+      <nav class="tag-list reveal" aria-label="Topics">
+        <ul>{tags.map((t) => <li><a class="chip" href={`/insights/tags/${slugify(t)}/`}>{t}</a></li>)}</ul>
+      </nav>
+    )}
+
+    {posts.length > 0 ? (
+      <div class="cards post-grid">
+        {posts.map((p) => (
+          <PostCard level={2} href={`/insights/${p.id}/`} title={p.data.title} text={p.data.description} date={p.data.date} tags={p.data.tags} minutes={readingMinutes(p.body)} draft={p.data.draft} />
+        ))}
+      </div>
+    ) : (
+      <div class="empty spot reveal">
+        <Icon name="spark" />
+        <h2>Our first articles are on their way.</h2>
+        <p>Subscribe below and we will send them to you as soon as they are published.</p>
+      </div>
+    )}
+
+    {papers.length > 0 && (
+      <div class="detail-block">
+        <header class="section-head">
+          <p class="section-tag reveal">Whitepapers</p>
+          <h2 class="section-title" data-split>Go <span class="grad">deeper.</span></h2>
+        </header>
+        <div class="cards post-grid">
+          {papers.map((w) => (
+            <PostCard kind="whitepaper" href={`/whitepapers/${w.id}/`} title={w.data.title} text={w.data.summary} date={w.data.date} tags={w.data.topics} draft={w.data.draft} />
+          ))}
+        </div>
+      </div>
+    )}
+
+    <div class="detail-block lead-wrap">
+      <LeadForm kind="newsletter" title="New insights, once a month." text="One short email with our latest articles and whitepapers. No spam, and you can leave at any time." />
+    </div>
+  </section>
+</Base>

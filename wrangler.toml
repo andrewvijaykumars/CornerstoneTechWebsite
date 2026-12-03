@@ -1,3 +1,26 @@
 name = "cornerstonetech"
 compatibility_date = "2025-01-01"
 pages_build_output_dir = "./dist"
+
+# Non-secret settings. Secrets (TOKEN_SECRET, RESEND_API_KEY, TURNSTILE_SECRET, IP_SALT, GITHUB_CLIENT_ID,
+# GITHUB_CLIENT_SECRET) are set with `npx wrangler pages secret put NAME --project-name cornerstonetech`.
+# For local development copy .dev.vars.example to .dev.vars. See docs/LEADS.md.
+[vars]
+SITE_URL = "https://cornerstonetech.co.in"
+EMAIL_PROVIDER = "resend"
+EMAIL_FROM = "Cornerstone Insights <insights@mail.cornerstonetech.co.in>"
+EMAIL_REPLY_TO = "letsconnect@cornerstonetech.co.in"
+ALERT_TO = "letsconnect@cornerstonetech.co.in"
+ACCESS_TEAM_DOMAIN = ""   # e.g. "cornerstonetech.cloudflareaccess.com"
+ACCESS_AUD = ""           # Application Audience (AUD) tag of the Access application protecting /admin
+
+[[d1_databases]]
+binding = "DB"
+database_name = "cornerstone-leads"
+database_id = "585507c7-a7d0-44a3-b2d9-f5f5360e32c6"
+migrations_dir = "db/migrations"
+
+# Uncomment once R2 is enabled on the account and the bucket exists (docs/LEADS.md, step 1).
+# [[r2_buckets]]
+# binding = "WHITEPAPERS"
+# bucket_name = "cornerstone-whitepapers"

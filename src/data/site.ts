@@ -15,9 +15,29 @@ export const site = {
   } as { llpin: string; address: string; phone: string; linkedin: string },
 } as const;
 
+// Public (non-secret) keys. Secrets live only in Cloudflare Pages settings; see docs/LEADS.md.
+export const integrations = {
+  // Cloudflare Turnstile site key. The default is Cloudflare's always-pass test key, so replace it before launch.
+  turnstileSiteKey: import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '1x00000000000000000000AA',
+  // Cloudflare Web Analytics token (Analytics & Logs > Web Analytics > Add site > manual JS snippet). Empty disables it.
+  webAnalyticsToken: import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN || '',
+  // Address that sends confirmation and whitepaper emails (must match EMAIL_FROM in wrangler.toml).
+  senderEmail: 'insights@mail.cornerstonetech.co.in',
+  // Set PUBLIC_LEAD_CAPTURE=0 at build time to replace the sign-up forms with an email link (for example before Resend and R2 are set up).
+  leadCapture: import.meta.env.PUBLIC_LEAD_CAPTURE !== '0',
+};
+
+// Bump `version` whenever the consent wording changes; it is stored with every consent record.
+export const consentText = {
+  version: '2026-12-01',
+  whitepaper: 'Email me this whitepaper. Cornerstone may note which of its articles I read so its follow-up is relevant.',
+  newsletter: 'Also send me new insights and whitepapers (about once a month). I can unsubscribe at any time.',
+};
+
 export const nav = [
   { href: '/services/', label: 'Services' },
   { href: '/industries/', label: 'Industries' },
+  { href: '/insights/', label: 'Insights' },
   { href: '/about/', label: 'About' },
   { href: '/contact/', label: 'Contact' },
 ];

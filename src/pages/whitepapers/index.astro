@@ -1,0 +1,25 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHero from '../../components/PageHero.astro';
+import PostCard from '../../components/PostCard.astro';
+import Icon from '../../components/Icon.astro';
+import { getWhitepapers } from '../../data/content';
+
+const papers = await getWhitepapers();
+---
+<Base title="Whitepapers" description="Free, practical whitepapers from Cornerstone Tech Advisory on AI, cloud, data and digital transformation.">
+  <PageHero tag="Whitepapers" title="Practical guides you can" accent="put to work." lead="In-depth, vendor-neutral guides written from real projects. Free to download; we just email you the link." crumbs={[{ label: 'Insights', href: '/insights/' }, { label: 'Whitepapers' }]} />
+  <section class="container pb-section">
+    {papers.length > 0 ? (
+      <div class="cards post-grid">
+        {papers.map((w) => <PostCard level={2} kind="whitepaper" href={`/whitepapers/${w.id}/`} title={w.data.title} text={w.data.summary} date={w.data.date} tags={w.data.topics} draft={w.data.draft} />)}
+      </div>
+    ) : (
+      <div class="empty spot reveal">
+        <Icon name="doc" />
+        <h2>Our first whitepaper is being written.</h2>
+        <p><a class="link-arrow" href="/insights/#subscribe">Subscribe to hear when it is ready<Icon name="arrow" /></a></p>
+      </div>
+    )}
+  </section>
+</Base>

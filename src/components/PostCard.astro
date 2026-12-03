@@ -1,0 +1,30 @@
+---
+import Icon from './Icon.astro';
+import { formatDate } from '../data/content';
+
+interface Props {
+  href: string;
+  title: string;
+  text: string;
+  date: Date;
+  tags?: string[];
+  minutes?: number;
+  kind?: 'article' | 'whitepaper';
+  draft?: boolean;
+  level?: 2 | 3;
+}
+const { href, title, text, date, tags = [], minutes, kind = 'article', draft = false, level = 3 } = Astro.props;
+const Heading = level === 2 ? 'h2' : 'h3';
+---
+<article class="post-card card spot reveal">
+  <p class="post-card__meta">
+    <span class="post-card__kind"><Icon name={kind === 'whitepaper' ? 'doc' : 'spark'} />{kind === 'whitepaper' ? 'Whitepaper' : 'Article'}</span>
+    <time datetime={date.toISOString()}>{formatDate(date)}</time>
+    {minutes && <span><Icon name="clock" />{minutes} min read</span>}
+    {draft && <span class="post-card__draft">Draft</span>}
+  </p>
+  <Heading class="post-card__title"><a href={href} class="post-card__link">{title}</a></Heading>
+  <p>{text}</p>
+  {tags.length > 0 && <ul class="post-card__tags">{tags.map((t) => <li>{t}</li>)}</ul>}
+  <span class="link-arrow" aria-hidden="true">{kind === 'whitepaper' ? 'Get the whitepaper' : 'Read the article'}<Icon name="arrow" /></span>
+</article>

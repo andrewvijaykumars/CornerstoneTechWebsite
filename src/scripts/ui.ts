@@ -8,7 +8,7 @@ export function initCopy() {
       try {
         await navigator.clipboard.writeText(text);
         if (label) label.textContent = 'Copied';
-        toast(`Copied ${text}`, undefined, undefined, 2500);
+        toast(btn.dataset.copyLabel ?? (text.includes('@') ? 'Email address copied' : 'Copied'), undefined, undefined, 2500);
         setTimeout(() => label && (label.textContent = 'Copy address'), 2200);
       } catch {
         toast(`Select and copy: ${text}`, undefined, undefined, 5000);

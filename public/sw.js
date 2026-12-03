@@ -6,6 +6,9 @@ const RUNTIME = `cs-runtime-${VERSION}`;
 const OFFLINE_URL = '/offline.html';
 
 self.addEventListener('install', (event) => {
+  // Pages are network-first and assets are content-hashed, so a new version can take over at once,
+  // without asking visitors to refresh.
+  self.skipWaiting();
   event.waitUntil(
     (async () => {
       const cache = await caches.open(CORE);
@@ -71,6 +74,8 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/') || url.pathname === '/sw.js') return;
+  // Private, per-person and tool pages are never cached.
+  if (/^\/(admin|cms|subscribe|unsubscribe)\//.test(url.pathname)) return;
 
   if (request.mode === 'navigate') {
     event.respondWith(networkFirst(request));

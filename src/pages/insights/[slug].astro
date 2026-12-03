@@ -1,0 +1,92 @@
+---
+import type { GetStaticPaths } from 'astro';
+import { getEntry, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import PageHero from '../../components/PageHero.astro';
+import ShareBar from '../../components/ShareBar.astro';
+import LeadForm from '../../components/LeadForm.astro';
+import PostCard from '../../components/PostCard.astro';
+import Icon from '../../components/Icon.astro';
+import { getPosts, formatDate, readingMinutes, showDrafts, slugify } from '../../data/content';
+import { site } from '../../data/site';
+
+export const getStaticPaths = (async () => {
+  const posts = await getPosts();
+  return posts.map((post) => ({ params: { slug: post.id }, props: { post, all: posts } }));
+}) satisfies GetStaticPaths;
+
+const { post, all } = Astro.props;
+const { Content } = await render(post);
+const d = post.data;
+const url = new URL(`/insights/${post.id}/`, site.url).href;
+const minutes = readingMinutes(post.body);
+const paper = d.whitepaper ? await getEntry(d.whitepaper) : undefined;
+const offer = paper && (showDrafts || !paper.data.draft) ? paper : undefined;
+const related = all.filter((p) => p.id !== post.id && p.data.tags.some((t) => d.tags.includes(t))).slice(0, 3);
+
+const schema = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    headline: d.title,
+    description: d.description,
+    datePublished: d.date.toISOString(),
+    dateModified: (d.updated ?? d.date).toISOString(),
+    author: { '@type': 'Organization', name: d.author === 'Cornerstone Team' ? site.name : d.author },
+    publisher: { '@type': 'Organization', name: site.name, logo: { '@type': 'ImageObject', url: `${site.url}/icons/icon-512.png` } },
+    mainEntityOfPage: url,
+    keywords: d.tags.join(', '),
+    ...(d.cover ? { image: new URL(d.cover, site.url).href } : {}),
+  },
+];
+---
+<Base title={d.title} description={d.description} image={d.cover} type="article" schema={schema} noindex={d.draft}>
+  <PageHero tag={d.tags[0] ?? 'Insight'} title={d.title} crumbs={[{ label: 'Insights', href: '/insights/' }, { label: d.title }]}>
+    <p class="article__meta reveal">
+      <span>{d.author}</span>
+      <time datetime={d.date.toISOString()}>{formatDate(d.date)}</time>
+      <span><Icon name="clock" />{minutes} min read</span>
+      {d.updated && <span>Updated {formatDate(d.updated)}</span>}
+    </p>
+  </PageHero>
+
+  <section class="container pb-section">
+    <div class="article">
+      <article class="article__body prose" data-article={post.id}>
+        {d.cover && <img class="article__cover" src={d.cover} alt={d.coverAlt ?? ''} loading="eager" decoding="async" />}
+        <Content />
+      </article>
+      <aside class="article__aside">
+        <ShareBar url={url} title={d.title} campaign={post.id} />
+        {d.tags.length > 0 && (
+          <ul class="post-card__tags">{d.tags.map((t) => <li><a href={`/insights/tags/${slugify(t)}/`}>{t}</a></li>)}</ul>
+        )}
+      </aside>
+    </div>
+
+    {offer && (
+      <aside class="offer spot reveal" aria-label="Related whitepaper">
+        <Icon name="doc" class="offer__icon" />
+        <div>
+          <p class="section-tag">Free whitepaper</p>
+          <h2>{offer.data.title}</h2>
+          <p>{offer.data.summary}</p>
+        </div>
+        <a class="btn btn--glow magnetic" href={`/whitepapers/${offer.id}/`} data-track="cta" data-track-meta={`whitepaper:${offer.id}`}><span>Get the whitepaper</span><Icon name="download" /></a>
+      </aside>
+    )}
+
+    {related.length > 0 && (
+      <div class="detail-block">
+        <header class="section-head"><p class="section-tag reveal">Keep reading</p></header>
+        <div class="cards post-grid">
+          {related.map((p) => <PostCard href={`/insights/${p.id}/`} title={p.data.title} text={p.data.description} date={p.data.date} tags={p.data.tags} minutes={readingMinutes(p.body)} />)}
+        </div>
+      </div>
+    )}
+
+    <div class="detail-block lead-wrap">
+      <LeadForm kind="newsletter" title="Enjoyed this? Get the next one." text="One short email a month with new articles and whitepapers. Unsubscribe at any time." />
+    </div>
+  </section>
+</Base>

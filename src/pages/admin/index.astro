@@ -1,0 +1,106 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+<Base title="Leads dashboard" noindex hideDock>
+  <section class="container admin" data-admin>
+    <header class="admin__head">
+      <div>
+        <p class="section-tag">Private</p>
+        <h1>Visitors and leads</h1>
+      </div>
+      <div class="admin__range">
+        <label>Period
+          <select data-range>
+            <option value="7">Last 7 days</option>
+            <option value="30" selected>Last 30 days</option>
+            <option value="90">Last 90 days</option>
+            <option value="365">Last 12 months</option>
+          </select>
+        </label>
+        <a class="btn btn--sm btn--ghost" href="/api/admin/export" data-export download><span>Export CSV</span></a>
+      </div>
+    </header>
+
+    <p class="admin__error" role="alert" data-error hidden></p>
+
+    <ul class="admin__stats" data-stats aria-live="polite">
+      <li><strong data-stat="visitors">–</strong><span>Unique visitors</span></li>
+      <li><strong data-stat="views">–</strong><span>Page views</span></li>
+      <li><strong data-stat="reads">–</strong><span>Articles read</span></li>
+      <li><strong data-stat="newLeads">–</strong><span>New leads</span></li>
+      <li><strong data-stat="downloads">–</strong><span>Downloads</span></li>
+      <li><strong data-stat="hot">–</strong><span>Hot leads</span></li>
+    </ul>
+
+    <div class="admin__grid">
+      <section class="admin__panel spot">
+        <h2>Top content</h2>
+        <table class="admin__table"><thead><tr><th>Page</th><th>Views</th><th>Reads</th><th>Visitors</th></tr></thead><tbody data-top-pages></tbody></table>
+      </section>
+      <section class="admin__panel spot">
+        <h2>Where visitors come from</h2>
+        <table class="admin__table"><thead><tr><th>Source</th><th>Medium</th><th>Visitors</th></tr></thead><tbody data-sources></tbody></table>
+      </section>
+    </div>
+
+    <section class="admin__panel spot">
+      <div class="admin__panel-head">
+        <h2>Leads</h2>
+        <form class="admin__filters" data-filters>
+          <input type="search" name="q" placeholder="Search email, name, company" aria-label="Search leads" />
+          <select name="tier" aria-label="Tier">
+            <option value="">All tiers</option>
+            <option value="hot">Hot</option>
+            <option value="warm">Warm</option>
+            <option value="cold">Cold</option>
+          </select>
+          <select name="status" aria-label="Status">
+            <option value="">All statuses</option>
+            <option value="confirmed">Confirmed</option>
+            <option value="pending">Pending</option>
+            <option value="unsubscribed">Unsubscribed</option>
+          </select>
+          <button class="btn btn--sm" type="submit"><span>Filter</span></button>
+        </form>
+      </div>
+      <div class="admin__scroll">
+        <table class="admin__table admin__table--leads">
+          <thead><tr><th>Score</th><th>Email</th><th>Name</th><th>Company</th><th>Status</th><th>Newsletter</th><th>Source</th><th>Last active</th></tr></thead>
+          <tbody data-leads></tbody>
+        </table>
+      </div>
+    </section>
+
+    <dialog class="admin__dialog" data-lead-dialog aria-labelledby="lead-title">
+      <div class="admin__dialog-body">
+        <header class="admin__panel-head">
+          <h2 id="lead-title" data-lead-title>Lead</h2>
+          <button class="btn btn--sm btn--ghost" type="button" data-close><span>Close</span></button>
+        </header>
+        <dl class="admin__dl" data-lead-info></dl>
+        <h3>Consents</h3>
+        <ul class="admin__list" data-lead-consents></ul>
+        <h3>Activity</h3>
+        <ol class="admin__timeline" data-lead-timeline></ol>
+        <footer class="admin__dialog-foot">
+          <button class="btn btn--sm btn--ghost admin__danger" type="button" data-delete><span>Delete all data for this person</span></button>
+        </footer>
+      </div>
+    </dialog>
+
+    <section class="admin__panel spot">
+      <h2>Upload a whitepaper PDF</h2>
+      <p class="admin__hint">Upload the PDF here, then put the same object key in the whitepaper's <code>file</code> field in the CMS.</p>
+      <form class="admin__upload" data-upload>
+        <label>Object key <input type="text" name="key" required pattern="whitepapers/[a-z0-9-]+\.pdf" placeholder="whitepapers/my-paper.pdf" /></label>
+        <label>PDF <input type="file" name="file" accept="application/pdf" required /></label>
+        <button class="btn btn--sm btn--glow" type="submit"><span>Upload</span></button>
+        <p role="status" data-upload-status></p>
+      </form>
+    </section>
+  </section>
+
+  <script>
+    import '../../scripts/admin.ts';
+  </script>
+</Base>

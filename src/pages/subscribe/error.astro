@@ -1,0 +1,13 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHero from '../../components/PageHero.astro';
+import { site } from '../../data/site';
+---
+<Base title="Something went wrong" noindex hideDock>
+  <PageHero tag="Sorry" title="That link did not" accent="work." lead="It may have expired or already been used. Links in our emails stay valid for 7 days." />
+  <section class="container pb-section">
+    <div class="prose">
+      <p>Please request the whitepaper or subscription again from the <a href="/insights/">Insights page</a>. If the problem continues, write to <a class="email-line" href={`mailto:${site.email}`}>{site.email}</a> and we will send it to you personally.</p>
+    </div>
+  </section>
+</Base>

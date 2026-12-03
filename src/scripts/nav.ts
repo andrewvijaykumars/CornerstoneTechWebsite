@@ -86,8 +86,21 @@ export function initDock() {
   const top = $<HTMLElement>('.to-top');
   const dock = $<HTMLElement>('.dock');
   if (!top && !dock) return;
-  const blockers = $$('.cta-wrap, .footer, .letter');
+  const blockers = $$('.cta-wrap, .footer, .letter, .lead-form, .offer, .confirmed, [data-unsub]');
   let blocked = false;
+  // Fixed bars ride up with the on-screen keyboard and cover the field being typed in, so step aside while typing.
+  let typing = false;
+  const isField = (t: EventTarget | null) => t instanceof HTMLElement && t.matches('input:not([type=checkbox]):not([type=radio]):not([type=hidden]), textarea, select, [contenteditable="true"]');
+  document.addEventListener('focusin', (e) => {
+    if (!isField(e.target)) return;
+    typing = true;
+    sync();
+  });
+  document.addEventListener('focusout', (e) => {
+    if (!isField(e.target)) return;
+    typing = false;
+    sync();
+  });
   if ('IntersectionObserver' in window && blockers.length) {
     const seen = new Set<Element>();
     const io = new IntersectionObserver((entries) => {
@@ -105,8 +118,8 @@ export function initDock() {
   const sync = () => {
     const y = scrollY;
     const menu = html.classList.contains('menu-open');
-    set(top, y > innerHeight * 1.2 && !menu);
-    set(dock, y > innerHeight * 0.6 && !blocked && !menu);
+    set(top, y > innerHeight * 1.2 && !menu && !typing);
+    set(dock, y > innerHeight * 0.6 && !blocked && !menu && !typing);
     html.classList.toggle('dock-on', !!dock?.classList.contains('is-on'));
   };
   let ticking = false;

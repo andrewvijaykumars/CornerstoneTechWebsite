@@ -325,9 +325,11 @@ html.has-cursor textarea {
     z-index: 2;
     flex-direction: column;
     align-items: flex-start;
-    justify-content: center;
+    justify-content: flex-start;
     gap: 0.4rem;
-    padding: calc(var(--nav-h) + 1rem) var(--gutter) calc(2rem + var(--safe-b));
+    padding: calc(var(--nav-h) + var(--safe-t) + 1rem) calc(var(--gutter) + var(--safe-r)) calc(2rem + var(--safe-b)) calc(var(--gutter) + var(--safe-l));
+    overflow-y: auto;
+    overscroll-behavior: contain;
     background: radial-gradient(120% 80% at 80% 0%, #101a3f, var(--bg) 70%);
     clip-path: circle(0 at calc(100% - 2.6rem) calc(var(--safe-t) + 2.25rem));
     visibility: hidden;
@@ -343,7 +345,7 @@ html.has-cursor textarea {
   }
   .nav__links a:not(.btn) {
     font-family: var(--font-display);
-    font-size: clamp(2rem, 9vw, 3.2rem);
+    font-size: clamp(1.5rem, min(9vw, 8.5vh), 3.2rem);
     font-weight: 600;
     color: #fff;
     padding: 0.25rem 0;
@@ -351,6 +353,10 @@ html.has-cursor textarea {
     opacity: 0;
     transform: translateY(1.5rem);
     transition: opacity 0.5s, transform 0.7s var(--ease-out);
+  }
+  /* Centred when there is room, scrollable from the top when there is not (short landscape phones). */
+  .nav__links > a:first-of-type {
+    margin-top: auto;
   }
   html.menu-open .nav__links a:not(.btn) {
     opacity: 1;
@@ -361,8 +367,9 @@ html.has-cursor textarea {
   html.menu-open .nav__links a:nth-child(3) { transition-delay: 0.39s; }
   html.menu-open .nav__links a:nth-child(4) { transition-delay: 0.46s; }
   html.menu-open .nav__links a:nth-child(5) { transition-delay: 0.53s; }
+  html.menu-open .nav__links a:nth-child(6) { transition-delay: 0.6s; }
   .nav__links .btn {
-    margin: 1.5rem 0 0;
+    margin: 1.5rem 0 auto;
     opacity: 0;
     transition: opacity 0.5s 0.6s;
   }
@@ -371,6 +378,27 @@ html.has-cursor textarea {
   }
   .nav__ink {
     display: none;
+  }
+}
+/* Short landscape phones: two columns so every link fits without scrolling. */
+@media (max-width: 56rem) and (max-height: 32rem) {
+  .nav__links {
+    display: grid;
+    grid-template-columns: repeat(2, max-content);
+    column-gap: clamp(2rem, 8vw, 5rem);
+    row-gap: 0.15rem;
+    align-content: center;
+    justify-content: start;
+  }
+  .nav__links > a:first-of-type {
+    margin-top: 0;
+  }
+  .nav__links a:not(.btn) {
+    font-size: clamp(1.35rem, 7.5vh, 2rem);
+  }
+  .nav__links .btn {
+    margin: 0.5rem 0 0;
+    justify-self: start;
   }
 }
 
@@ -579,7 +607,13 @@ html.has-cursor textarea {
   transform: translate(-50%, 160%);
   transition: transform 0.6s var(--ease-out);
   font-size: var(--fs-sm);
-  max-width: calc(100vw - 2rem);
+  /* left: 50% would otherwise cap the shrink-to-fit width at half the screen and wrap the text into a narrow column. */
+  width: max-content;
+  max-width: calc(100vw - 2rem - var(--safe-l) - var(--safe-r));
+}
+.toast > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .toast.is-open {
   transform: translate(-50%, 0);

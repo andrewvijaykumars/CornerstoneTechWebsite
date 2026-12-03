@@ -1,0 +1,58 @@
+---
+import type { GetStaticPaths } from 'astro';
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import PageHero from '../../components/PageHero.astro';
+import LeadForm from '../../components/LeadForm.astro';
+import ShareBar from '../../components/ShareBar.astro';
+import Icon from '../../components/Icon.astro';
+import { getWhitepapers, formatDate } from '../../data/content';
+import { site } from '../../data/site';
+
+export const getStaticPaths = (async () => {
+  const papers = await getWhitepapers();
+  return papers.map((paper) => ({ params: { slug: paper.id }, props: { paper } }));
+}) satisfies GetStaticPaths;
+
+const { paper } = Astro.props;
+const { Content } = await render(paper);
+const d = paper.data;
+const url = new URL(`/whitepapers/${paper.id}/`, site.url).href;
+const schema = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Report',
+    name: d.title,
+    abstract: d.summary,
+    datePublished: d.date.toISOString(),
+    publisher: { '@type': 'Organization', name: site.name },
+    isAccessibleForFree: true,
+    url,
+  },
+];
+---
+<Base title={d.title} description={d.summary} image={d.cover} type="article" schema={schema} noindex={d.draft}>
+  <PageHero tag="Free whitepaper" title={d.title} lead={d.summary} crumbs={[{ label: 'Insights', href: '/insights/' }, { label: 'Whitepapers', href: '/whitepapers/' }, { label: d.title }]}>
+    <p class="article__meta reveal">
+      <time datetime={d.date.toISOString()}>{formatDate(d.date)}</time>
+      {d.pages && <span><Icon name="doc" />{d.pages} pages, PDF</span>}
+    </p>
+  </PageHero>
+
+  <section class="container pb-section">
+    <div class="wp">
+      <div class="wp__about">
+        {d.cover && <img class="wp__cover" src={d.cover} alt={`Cover of ${d.title}`} loading="eager" decoding="async" />}
+        <div class="prose"><Content /></div>
+        {d.takeaways.length > 0 && (
+          <>
+            <h2 class="wp__h">Inside, you will find</h2>
+            <ul class="wp__list">{d.takeaways.map((t) => <li><Icon name="check" /><span>{t}</span></li>)}</ul>
+          </>
+        )}
+        <ShareBar url={url} title={d.title} campaign={`wp-${paper.id}`} />
+      </div>
+      <LeadForm kind="whitepaper" whitepaper={paper.id} id="get" title="Get your free copy" text="Tell us where to send it. We will email you a download link as soon as you confirm your address." />
+    </div>
+  </section>
+</Base>

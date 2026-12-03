@@ -1,0 +1,208 @@
+# Insights, whitepapers and lead capture
+
+This guide explains how the website turns readers into potential customers, how to set it up on Cloudflare, and how to run it day to day.
+
+## Current production status (3 December 2026)
+
+| Part | Status |
+|---|---|
+| Insights, whitepaper and RSS pages; share buttons; first-party visitor tracking | **Live** |
+| D1 database `cornerstone-leads` (migrated); `TOKEN_SECRET` and `IP_SALT` secrets | **Done** |
+| Sign-up forms | **Off:** deployed with `PUBLIC_LEAD_CAPTURE=0`, so each form shows a "write to us" email button instead |
+| Whitepaper PDF storage (R2) | **Waiting:** enable R2 in the Cloudflare dashboard, run step 1, then uncomment `[[r2_buckets]]` in `wrangler.toml` |
+| Confirmation and whitepaper emails (Resend), Turnstile keys | **Waiting:** steps 2, 3 and 5 |
+| `/admin/` dashboard | **Locked** (returns 401) until Cloudflare Access is set up (step 6) |
+| Web Analytics, CMS sign-in, automatic deploys | **Waiting:** steps 4, 7 and 8 |
+
+Once steps 2, 3 and 5 are done, rebuild **without** `PUBLIC_LEAD_CAPTURE=0`, then `npm run deploy`, to switch the forms on. While Resend or Turnstile is missing, the API refuses sign-ups with a polite message and stores nothing.
+
+**Important:** until then, deploy manually with `PUBLIC_LEAD_CAPTURE=0`:
+`$env:PUBLIC_LEAD_CAPTURE='0'; npm run deploy` (PowerShell), or set the repository variable `PUBLIC_LEAD_CAPTURE=0` for automatic deploys.
+
+## How it works
+
+```
+Reader ──> Article (open, shareable, SEO) ──> "Get the whitepaper" ──> Whitepaper page + form
+                │                                                         │ Turnstile bot check
+                │ first-party beacon (/api/track)                         ▼
+                ▼                                                 /api/subscribe ──> "Confirm your email" email
+        D1: visitors, events                                              │ (double opt-in)
+                                                                          ▼
+                                     /api/confirm ──> lead confirmed, anonymous history linked, score computed
+                                          │         ──> whitepaper email with a 7-day private link
+                                          │         ──> "New lead" alert to letsconnect@
+                                          ▼
+                                     /api/download ──> PDF streamed from private R2 storage
+                                          │
+                       later visits keep scoring; at 25+ points a "Hot lead" alert is sent
+                                          ▼
+                     /admin/ dashboard (Cloudflare Access): leads, timelines, top content, CSV export
+```
+
+* **Articles are open.** They rank in search and are easy to share. Every article ends with a newsletter sign-up, and can promote a related whitepaper.
+* **Whitepapers are gated.** Readers give their name and work email and confirm it before receiving a private, expiring link. PDFs live in a private R2 bucket and are never published openly.
+* **Share buttons** (LinkedIn, X, WhatsApp, email, copy link, and the device share sheet) add `utm_source`, `utm_medium=social` and `utm_campaign=<article>` so the dashboard shows which shares bring visitors.
+* **Visitor insight** combines two sources:
+  * Cloudflare Web Analytics gives cookie-free totals.
+  * A first-party beacon records page views, read depth, share clicks and contact intent against a random ID in `localStorage`.
+  * The beacon respects Global Privacy Control, Do Not Track and the switch on the privacy page.
+  * Activity is linked to a person only after they confirm their email.
+
+### Lead scoring
+
+Rules live in `server/scoring.ts` and are easy to adjust.
+
+| Signal | Points |
+|---|---|
+| Article read (60% scrolled and 30 s on the page), each distinct article | +2 (max 20) |
+| Whitepaper downloaded, each distinct whitepaper | +10 |
+| Return visit (each new browser session after the first) | +3 (max 15) |
+| Service or industry detail page viewed, each distinct page | +3 (max 15) |
+| Visited Contact, clicked or copied the email address | +8 (once) |
+| Subscribed to the newsletter | +5 |
+| Business email domain (not Gmail, Yahoo, Outlook and so on) | +5 |
+| No activity | −1 per 30 days |
+
+Tiers: **Cold** under 10, **Warm** 10 to 24, **Hot** 25 and above. The first time a lead turns hot, an alert goes to `ALERT_TO`.
+
+## Where things live
+
+| Path | Purpose |
+|---|---|
+| `src/content/blog/*.md`, `src/content/whitepapers/*.md` | Articles and whitepaper landing pages (edited in the CMS) |
+| `src/pages/insights/`, `src/pages/whitepapers/`, `src/pages/rss.xml.ts` | Listing, article, topic, whitepaper and RSS pages |
+| `src/components/LeadForm.astro`, `ShareBar.astro`, `PostCard.astro` | Forms, share buttons and cards |
+| `src/scripts/track.ts`, `forms.ts`, `admin.ts` | Beacon, form handling and the dashboard |
+| `functions/api/*` | Cloudflare Pages Functions: `track`, `subscribe`, `confirm`, `download`, `unsubscribe`, `admin/*`, `cms/*` |
+| `server/*` | Shared server code: tokens, validation, scoring, email, Turnstile, Access and rate limits |
+| `db/migrations/*.sql`, `db/maintenance.sql` | D1 schema and the daily retention job |
+| `public/cms/` | Sveltia CMS (web editor) and its configuration |
+| `.github/workflows/deploy.yml`, `maintenance.yml` | Deploy on push to `main`; daily data retention |
+
+## One-time setup
+
+Run the commands from the repository root after `npm install`, and sign in once with `npx wrangler login`.
+
+### 1. Database and file storage
+
+```
+npx wrangler d1 create cornerstone-leads          # done: id 585507c7-… is in wrangler.toml
+npm run db:migrate                                # done for 0001_init.sql
+npx wrangler r2 bucket create cornerstone-whitepapers   # after enabling R2 in the dashboard; then uncomment [[r2_buckets]] in wrangler.toml
+```
+
+### 2. Bot protection (Cloudflare Turnstile)
+
+In Cloudflare, go to **Turnstile**, choose **Add widget**, set the hostname to `cornerstonetech.co.in`, and choose **Managed** mode.
+* Put the **site key** in `src/data/site.ts` (`integrations.turnstileSiteKey`), or set it as the GitHub repository variable `PUBLIC_TURNSTILE_SITE_KEY`.
+* Store the **secret key** as the `TURNSTILE_SECRET` secret (step 5).
+
+The default site key is Cloudflare's always-pass test key; replace it before launch.
+
+### 3. Sending email (Resend)
+
+The Zoho Mail plan only receives mail, so confirmation and whitepaper emails are sent through Resend. The free tier allows 3,000 emails a month.
+1. Create a Resend account and add the domain **`mail.cornerstonetech.co.in`**. Using a subdomain leaves the Zoho MX, SPF and DKIM records on the main domain untouched.
+2. Add the DNS records that Resend shows (MX and SPF on `send.mail`, and a DKIM TXT record) in Cloudflare DNS, all set to **DNS only**. Wait until Resend shows the domain as verified.
+3. Create an API key with **Sending access** only, restricted to that domain, and store it as `RESEND_API_KEY`.
+
+Emails are sent from `insights@mail.cornerstonetech.co.in`. Replies go to `letsconnect@cornerstonetech.co.in` (`EMAIL_REPLY_TO` in `wrangler.toml`).
+
+### 4. Visitor statistics (Cloudflare Web Analytics)
+
+In Cloudflare, go to **Analytics & Logs**, then **Web Analytics**, then **Add a site**, and choose the manual JavaScript snippet option. Copy the token into `src/data/site.ts` (`integrations.webAnalyticsToken`) or into the repository variable `PUBLIC_CF_ANALYTICS_TOKEN`. The Content Security Policy in `public/_headers` already allows it.
+
+### 5. Secrets
+
+Generate random values with `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`.
+
+```
+npx wrangler pages secret put TOKEN_SECRET     --project-name cornerstonetech   # signs email links; 32+ random characters
+npx wrangler pages secret put IP_SALT          --project-name cornerstonetech   # random
+npx wrangler pages secret put TURNSTILE_SECRET --project-name cornerstonetech
+npx wrangler pages secret put RESEND_API_KEY   --project-name cornerstonetech
+npx wrangler pages secret put GITHUB_CLIENT_ID     --project-name cornerstonetech   # step 7
+npx wrangler pages secret put GITHUB_CLIENT_SECRET --project-name cornerstonetech   # step 7
+```
+
+Changing `TOKEN_SECRET` invalidates every link already sent, including unsubscribe links, so set it once.
+
+### 6. Protect the dashboard (Cloudflare Access)
+
+1. In **Cloudflare Zero Trust**, go to **Access**, then **Applications**, then **Add an application**, and choose **Self-hosted**.
+   * Add two public hostnames: `cornerstonetech.co.in/admin` and `cornerstonetech.co.in/api/admin`.
+   * Add a policy that allows only the email addresses of people who may see leads, signing in with a one-time PIN.
+2. Copy the application's **AUD tag** into `ACCESS_AUD`, and your team domain (for example `cornerstonetech.cloudflareaccess.com`) into `ACCESS_TEAM_DOMAIN`, both in `wrangler.toml`.
+
+The Functions also verify the Access token themselves, so `/admin/` stays closed on `*.pages.dev` addresses and if the Access application is ever removed.
+
+### 7. Content editor (Sveltia CMS)
+
+1. On GitHub, go to **Settings**, then **Developer settings**, then **OAuth Apps**, then **New OAuth App**:
+   * Homepage: `https://cornerstonetech.co.in`
+   * Callback: `https://cornerstonetech.co.in/api/cms/callback`
+2. Store the client ID and secret as `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`.
+3. Give each editor **write** access to the GitHub repository. They sign in at `https://cornerstonetech.co.in/cms/`.
+
+The CMS is pinned to a fixed version with an integrity hash in `public/cms/index.html`. To upgrade it, change the version and recompute the hash:
+`curl -sL https://unpkg.com/@sveltia/cms@<version>/dist/sveltia-cms.js | openssl dgst -sha384 -binary | openssl base64 -A`.
+
+### 8. Automatic deploys
+
+The CMS saves to GitHub, so the site must rebuild on every push.
+1. Create a Cloudflare API token with **Account > Cloudflare Pages: Edit** and **Account > D1: Edit**.
+2. In GitHub, add the repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+3. Add the repository variable `CF_DEPLOY=true`, plus the optional `PUBLIC_TURNSTILE_SITE_KEY` and `PUBLIC_CF_ANALYTICS_TOKEN`.
+
+`deploy.yml` then checks, tests, migrates the database and deploys on each push to `main`. `maintenance.yml` runs the retention job every night. `npm run deploy` still works for manual deploys.
+
+## Publishing
+
+1. **Whitepaper:**
+   1. Upload the PDF on the `/admin/` page under "Upload a whitepaper PDF", with a key such as `whitepapers/ai-readiness-playbook.pdf`.
+   2. In `/cms/`, go to **Whitepapers**, choose **New**, fill in the fields, put the same key in **PDF file key**, and switch **Draft** off.
+2. **Article:** in `/cms/`, go to **Articles** and choose **New**. Optionally pick a **Related whitepaper** to show the download offer under the article. Switch **Draft** off to publish.
+3. Saving commits to `main`. The site is live a couple of minutes later.
+4. Share the article from its own share buttons, so the visits it brings are attributed to the right network.
+
+Drafts never appear in production. They do appear in `npm run dev`.
+
+## Working with leads
+
+* **Alerts:** `letsconnect@` gets an email for each newly confirmed lead, and again when a lead turns hot.
+* **Dashboard (`/admin/`):**
+  * Visitors, page views, articles read, new leads, downloads and hot leads for a chosen period.
+  * Top pages and traffic sources.
+  * A searchable lead list, sorted by score. Click a lead to see their consents and full activity timeline.
+* **Export:** **Export CSV** downloads every lead for a CRM or a spreadsheet. Cells are protected against spreadsheet formula injection.
+* **Newsletter sending:**
+  1. Export the CSV and filter `status = confirmed` and `newsletter = yes`.
+  2. Import it into your email tool (for example Resend Audiences, or Zoho Campaigns if you upgrade).
+  3. Always include an unsubscribe link, and remove anyone who unsubscribed in either place before each send.
+* **Requests from people:** for access, use the lead's timeline. To erase someone, open the lead and choose **Delete all data for this person**; this removes their lead record, consents, downloads, linked visitors and activity.
+* **Retention:** applied automatically. Unconfirmed sign-ups are deleted after 30 days, raw activity after 13 months.
+
+## Local development and tests
+
+```
+cp .dev.vars.example .dev.vars              # local secrets: emails are printed, not sent; admin open on localhost
+# uncomment [[r2_buckets]] in wrangler.toml for local whitepaper downloads (local R2 works without enabling it on the account)
+npm run db:migrate:local
+npx wrangler r2 object put cornerstone-whitepapers/whitepapers/ai-readiness-playbook.pdf --file some.pdf --local
+PUBLIC_SHOW_DRAFTS=1 npm run build          # include the sample draft article and whitepaper
+npx wrangler pages dev dist --port 8788     # site + Functions + local D1/R2 at http://127.0.0.1:8788
+
+npm run test:unit                           # tokens, scoring, validation
+npm run test:api                            # end-to-end lead pipeline (needs the dev server above)
+npm run test:fuzz -- http://127.0.0.1:8788  # 35 hostile/malformed requests: never a 500 or reflected markup
+node tests/funnel-check.mjs                 # real browser: Turnstile, whitepaper form, dashboard (dev server above)
+npx playwright install webkit firefox       # once, for the cross-device sweep
+npx wrangler pages dev dist --port 8788 --local-protocol https   # HTTPS so Safari/WebKit honours the production CSP
+npm run test:devices                        # 19 phones/tablets/laptops/TVs x every page on Edge, WebKit and Firefox:
+                                            # overlays covering controls, stuck intro, overflow, console errors, mobile menu
+                                            # (PROFILES=regex, QUICK=1 for key pages only; report in test-results/devices.json)
+npm test                                    # Playwright: pages, sharing, forms, privacy controls (static server)
+node tests/audit.mjs                        # links, headings, overflow, tap targets (static server on :4321)
+```
+
+In local mode, emails are captured and shown at `http://127.0.0.1:8788/api/dev/outbox`. That endpoint only works on localhost with `EMAIL_PROVIDER=log`.

@@ -11,7 +11,7 @@ export default defineConfig({
     inlineStylesheets: 'never',
   },
   prefetch: { prefetchAll: false, defaultStrategy: 'hover' },
-  integrations: [sitemap({ filter: (page) => !page.includes('/404') })],
+  integrations: [sitemap({ filter: (page) => !/\/(404|admin|subscribe|unsubscribe)(\/|$)/.test(new URL(page).pathname) })],
   vite: {
     build: { assetsInlineLimit: 0, chunkSizeWarningLimit: 700 },
   },

@@ -1,0 +1,24 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHero from '../../components/PageHero.astro';
+import Icon from '../../components/Icon.astro';
+---
+<Base title="You are confirmed" noindex hideDock>
+  <PageHero tag="Thank you" title="You are" accent="confirmed." lead="Thank you for confirming your email address. We are glad you are here." />
+  <section class="container pb-section">
+    <div class="confirmed" data-confirmed>
+      <div class="confirmed__download spot" data-download-box hidden>
+        <Icon name="doc" class="offer__icon" />
+        <div>
+          <h2>Your whitepaper is ready</h2>
+          <p>We have also emailed you the link, which works for the next 7 days.</p>
+        </div>
+        <a class="btn btn--glow" href="#" data-download-link data-track="download"><span>Download PDF</span><Icon name="download" /></a>
+      </div>
+      <div class="prose">
+        <p>If you subscribed to our insights, our next email will arrive in about a month. Meanwhile, explore our latest thinking.</p>
+        <p><a class="link-arrow" href="/insights/">Read our insights<Icon name="arrow" /></a></p>
+      </div>
+    </div>
+  </section>
+</Base>

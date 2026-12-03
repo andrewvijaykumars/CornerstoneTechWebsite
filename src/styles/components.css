@@ -571,10 +571,13 @@
 .faq__a {
   display: grid;
   grid-template-rows: 0fr;
-  transition: grid-template-rows 0.55s var(--ease-out);
+  visibility: hidden;
+  transition: grid-template-rows 0.55s var(--ease-out), visibility 0s linear 0.55s;
 }
 .faq__item.is-open .faq__a {
   grid-template-rows: 1fr;
+  visibility: visible;
+  transition: grid-template-rows 0.55s var(--ease-out), visibility 0s;
 }
 .faq__a > div {
   overflow: hidden;

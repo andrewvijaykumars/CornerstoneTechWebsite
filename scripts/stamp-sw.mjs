@@ -25,7 +25,11 @@ for (const f of files) {
     if (f.endsWith('.woff')) continue;
     precache.push(f);
   } else if (f.endsWith('/index.html')) {
-    precache.push(f.slice(0, -'index.html'.length));
+    const page = f.slice(0, -'index.html'.length);
+    // Private and per-person pages stay out of the cache; articles are cached as they are read.
+    if (/^\/(admin|cms|subscribe|unsubscribe)\//.test(page)) continue;
+    if (/^\/(insights|whitepapers)\/.+\//.test(page)) continue;
+    precache.push(page);
   } else if (/^\/icons\/(icon-192|icon-512|icon\.svg|apple-touch-icon)/.test(f)) {
     precache.push(f);
   }

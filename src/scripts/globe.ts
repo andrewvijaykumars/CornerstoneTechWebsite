@@ -345,7 +345,12 @@ export async function startGlobe({ canvas, reducedMotion }: Options): Promise<((
     gy = wide ? 0 : visH * 0.12;
   };
   resize();
-  const ro = new ResizeObserver(resize);
+  // Resize on the next frame: changing the canvas size inside the observer callback can re-trigger it (Safari reports a loop error).
+  let resizeQueued = 0;
+  const ro = new ResizeObserver(() => {
+    cancelAnimationFrame(resizeQueued);
+    resizeQueued = requestAnimationFrame(resize);
+  });
   ro.observe(canvas);
 
   const target = { x: 0, y: 0 };

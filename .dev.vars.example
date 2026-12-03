@@ -1,0 +1,12 @@
+# Local development secrets for `npm run pages:dev`. Copy to .dev.vars (git-ignored). Never use these values in production.
+TOKEN_SECRET=local-dev-secret-change-me-0123456789abcdef
+IP_SALT=local-dev-salt
+# Cloudflare's always-pass Turnstile test secret.
+TURNSTILE_SECRET=1x0000000000000000000000000000000AA
+EMAIL_PROVIDER=log
+SITE_URL=http://localhost:8788
+ADMIN_DEV_BYPASS=1
+ALLOW_DRAFTS=1
+# RESEND_API_KEY=
+# GITHUB_CLIENT_ID=
+# GITHUB_CLIENT_SECRET=

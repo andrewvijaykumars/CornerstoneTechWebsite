@@ -1,0 +1,28 @@
+---
+import type { GetStaticPaths } from 'astro';
+import Base from '../../../layouts/Base.astro';
+import PageHero from '../../../components/PageHero.astro';
+import PostCard from '../../../components/PostCard.astro';
+import { getPosts, readingMinutes, slugify } from '../../../data/content';
+
+export const getStaticPaths = (async () => {
+  const posts = await getPosts();
+  const tags = [...new Set(posts.flatMap((p) => p.data.tags))];
+  return tags.map((tag) => ({
+    params: { tag: slugify(tag) },
+    props: { tag, posts: posts.filter((p) => p.data.tags.includes(tag)) },
+  }));
+}) satisfies GetStaticPaths;
+
+const { tag, posts } = Astro.props;
+---
+<Base title={`${tag} insights`} description={`Articles from Cornerstone Tech Advisory about ${tag}.`}>
+  <PageHero tag="Topic" title={tag} crumbs={[{ label: 'Insights', href: '/insights/' }, { label: tag }]} />
+  <section class="container pb-section">
+    <div class="cards post-grid">
+      {posts.map((p) => (
+        <PostCard level={2} href={`/insights/${p.id}/`} title={p.data.title} text={p.data.description} date={p.data.date} tags={p.data.tags} minutes={readingMinutes(p.body)} draft={p.data.draft} />
+      ))}
+    </div>
+  </section>
+</Base>

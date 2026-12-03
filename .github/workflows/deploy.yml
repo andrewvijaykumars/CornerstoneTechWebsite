@@ -1,0 +1,45 @@
+name: Deploy
+
+# Builds and deploys to Cloudflare Pages on every push to main (including commits made by the CMS),
+# after applying any new D1 migrations. Enable by setting the repository variable CF_DEPLOY=true and adding the
+# CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets (see docs/LEADS.md).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: vars.CF_DEPLOY == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm run test:unit
+      - run: npm run build
+        env:
+          PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.PUBLIC_TURNSTILE_SITE_KEY }}
+          PUBLIC_CF_ANALYTICS_TOKEN: ${{ vars.PUBLIC_CF_ANALYTICS_TOKEN }}
+          PUBLIC_LEAD_CAPTURE: ${{ vars.PUBLIC_LEAD_CAPTURE }}
+      - name: Apply database migrations
+        run: npx wrangler d1 migrations apply cornerstone-leads --remote
+      - name: Deploy to Cloudflare Pages
+        run: npx wrangler pages deploy dist --project-name cornerstonetech --branch main --commit-hash "$GITHUB_SHA" --commit-message "${GITHUB_SHA::7}"

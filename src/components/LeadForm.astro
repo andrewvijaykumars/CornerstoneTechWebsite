@@ -1,0 +1,76 @@
+---
+import Icon from './Icon.astro';
+import { consentText, integrations, site } from '../data/site';
+
+interface Props {
+  kind: 'newsletter' | 'whitepaper';
+  whitepaper?: string;
+  title?: string;
+  text?: string;
+  id?: string;
+  paperTitle?: string;
+}
+const { kind, whitepaper, title, text, id = 'subscribe', paperTitle } = Astro.props;
+const isWp = kind === 'whitepaper';
+const page = Astro.url.pathname;
+const subject = isWp ? `Please send me the whitepaper: ${paperTitle ?? whitepaper}` : 'Please add me to Cornerstone Insights';
+const mailto = `mailto:${site.email}?subject=${encodeURIComponent(subject)}`;
+---
+{integrations.leadCapture ? (<>
+<form class="lead-form spot" id={id} method="post" action="/api/subscribe" data-lead-form novalidate>
+  {title && <h2 class="lead-form__title">{title}</h2>}
+  {text && <p class="lead-form__text">{text}</p>}
+  <input type="hidden" name="kind" value={kind} />
+  {whitepaper && <input type="hidden" name="whitepaper" value={whitepaper} />}
+  <input type="hidden" name="page" value={page} />
+  <input type="hidden" name="v" value="" data-visitor />
+  <input type="hidden" name="consent_version" value={consentText.version} />
+  <div class="lead-form__hp" aria-hidden="true">
+    <label>Leave this empty <input type="text" name="website" tabindex="-1" autocomplete="off" /></label>
+  </div>
+
+  <div class="lead-form__fields">
+    {isWp && (
+      <label class="field">
+        <span>Your name</span>
+        <input type="text" name="name" autocomplete="name" required maxlength="100" />
+      </label>
+    )}
+    <label class="field">
+      <span>{isWp ? 'Work email' : 'Email address'}</span>
+      <input type="email" name="email" autocomplete="email" required maxlength="254" inputmode="email" />
+    </label>
+    {isWp && (
+      <label class="field">
+        <span>Company <small>(optional)</small></span>
+        <input type="text" name="company" autocomplete="organization" maxlength="120" />
+      </label>
+    )}
+  </div>
+
+  <div class="lead-form__consents">
+    {isWp ? (
+      <>
+        <label class="check"><input type="checkbox" name="consent_whitepaper" value="1" required /><span>{consentText.whitepaper}</span></label>
+        <label class="check"><input type="checkbox" name="consent_newsletter" value="1" /><span>{consentText.newsletter}</span></label>
+      </>
+    ) : (
+      <label class="check"><input type="checkbox" name="consent_newsletter" value="1" required /><span>{consentText.newsletter}</span></label>
+    )}
+  </div>
+
+  <div class="cf-turnstile" data-sitekey={integrations.turnstileSiteKey} data-action={kind}></div>
+
+  <button class="btn btn--glow btn--block" type="submit"><span>{isWp ? 'Email me the whitepaper' : 'Subscribe'}</span><Icon name={isWp ? 'download' : 'mail'} /></button>
+  <p class="lead-form__status" role="status" aria-live="polite"></p>
+  <p class="lead-form__fine">We will send a link to confirm your address first. See our <a href="/privacy/">privacy policy</a>.</p>
+</form>
+<script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer data-turnstile-api></script>
+</>) : (
+<div class="lead-form spot" id={id}>
+  {title && <h2 class="lead-form__title">{title}</h2>}
+  <p class="lead-form__text">{isWp ? 'Write to us and we will send you a copy personally, usually within one working day.' : 'Write to us and we will add you to our monthly insights email. You can ask us to stop at any time.'}</p>
+  <a class="btn btn--glow btn--block" href={mailto} data-track="cta" data-track-meta={`mailto-${kind}`}><span>{isWp ? 'Email me the whitepaper' : 'Subscribe by email'}</span><Icon name="mail" /></a>
+  <p class="lead-form__fine">Your message goes to <span class="email-line">{site.email}</span>. See our <a href="/privacy/">privacy policy</a>.</p>
+</div>
+)}
