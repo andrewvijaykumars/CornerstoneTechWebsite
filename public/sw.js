@@ -74,6 +74,11 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/') || url.pathname === '/sw.js') return;
+  // The editor (/cms/) is never cached; when offline, show the offline notice instead of a browser error.
+  if (url.pathname.startsWith('/cms/') && request.mode === 'navigate') {
+    event.respondWith(fetch(request).catch(async () => (await caches.match(OFFLINE_URL)) || Response.error()));
+    return;
+  }
   // Private, per-person and tool pages are never cached.
   if (/^\/(admin|cms|subscribe|unsubscribe)\//.test(url.pathname)) return;
 

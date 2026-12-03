@@ -22,5 +22,6 @@ export const onRequest = async (ctx: Ctx) => {
   const res = secure(await ctx.next(), CMS_CSP);
   res.headers.set('Cross-Origin-Opener-Policy', 'unsafe-none'); // the GitHub sign-in popup must be able to message this window
   res.headers.set('Cache-Control', 'no-cache');
+  if (new URL(ctx.request.url).pathname.endsWith('.webmanifest')) res.headers.set('Content-Type', 'application/manifest+json; charset=utf-8');
   return res;
 };

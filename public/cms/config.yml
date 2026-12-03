@@ -14,6 +14,7 @@ backend:
     deleteMedia: 'Insights: delete "{{path}}"'
 
 site_url: https://cornerstonetech.co.in
+app_title: Cornerstone Tech
 logo_url: /icons/icon.svg
 media_folder: public/uploads
 public_folder: /uploads

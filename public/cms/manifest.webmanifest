@@ -1,0 +1,27 @@
+{
+  "id": "/cms/",
+  "name": "Cornerstone Tech",
+  "short_name": "Cornerstone Tech",
+  "description": "Write and publish Cornerstone Tech Advisory insights and whitepapers.",
+  "lang": "en-IN",
+  "dir": "ltr",
+  "start_url": "/cms/?source=pwa",
+  "scope": "/cms/",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "orientation": "any",
+  "background_color": "#05070f",
+  "theme_color": "#05070f",
+  "categories": ["business", "productivity"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "New article", "short_name": "New article", "url": "/cms/#/collections/blog/new", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "New whitepaper", "short_name": "New whitepaper", "url": "/cms/#/collections/whitepapers/new", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

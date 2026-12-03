@@ -145,6 +145,13 @@ The Functions also verify the Access token themselves, so `/admin/` stays closed
 2. Store the client ID and secret as `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`.
 3. Give each editor **write** access to the GitHub repository. They sign in at `https://cornerstonetech.co.in/cms/`.
 
+The editor is branded **Cornerstone Tech** (`app_title` in `public/cms/config.yml`) and is an installable app with its own manifest (`public/cms/manifest.webmanifest`, scope `/cms/`):
+- **Chrome or Edge:** use the install icon in the address bar.
+- **iPhone or iPad:** use **Share → Add to Home Screen**.
+- **Android:** use **⋮ → Install app**.
+
+Until the GitHub OAuth app exists, sign in with **Sign In Using Access Token**, using a fine-grained token limited to this repository with **Contents: Read and write**.
+
 The CMS is pinned to a fixed version with an integrity hash in `public/cms/index.html`. To upgrade it, change the version and recompute the hash:
 `curl -sL https://unpkg.com/@sveltia/cms@<version>/dist/sveltia-cms.js | openssl dgst -sha384 -binary | openssl base64 -A`.
 

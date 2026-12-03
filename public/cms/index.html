@@ -2,10 +2,21 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="robots" content="noindex, nofollow" />
-    <title>Content Manager | Cornerstone</title>
+    <title>Cornerstone Tech</title>
+    <!-- Installable app ("Cornerstone Tech"). This manifest comes first, so browsers use it rather than the one Sveltia generates. -->
+    <link rel="manifest" href="/cms/manifest.webmanifest" />
+    <meta name="theme-color" content="#05070f" />
+    <meta name="application-name" content="Cornerstone Tech" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Cornerstone Tech" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/icons/icon-192.png" sizes="192x192" type="image/png" />
+    <script src="/cms/pwa.js" defer></script>
     <!-- Sveltia CMS, pinned with Subresource Integrity. To upgrade, change the version and recompute the hash (see docs/LEADS.md). -->
     <script src="https://unpkg.com/@sveltia/cms@5.1.0/dist/sveltia-cms.js" integrity="sha384-ABYSjwcPwqnkTLOW7g8zM9++akr2UKjRPbp07+Mv3+iEBgWu+PDdbyfCPr9QPdRx" crossorigin="anonymous"></script>
   </head>
