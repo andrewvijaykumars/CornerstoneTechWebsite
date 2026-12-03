@@ -1,9 +1,15 @@
 ---
 title: 'Agentic AI at work: a calm, practical first step'
-description: 'AI agents promise to take whole tasks off your plate. Here is how to pick a first use case, keep people in control and measure whether it is really helping.'
+description: AI agents promise to take whole tasks off your plate. Here is how to pick a first use case, keep people in control and measure whether it is really helping..
 date: 2026-12-01
+updated: ''
 author: Cornerstone Team
-tags: ['AI', 'Automation', 'Strategy']
+tags:
+  - AI
+  - Automation
+  - Strategy
+cover: ''
+coverAlt: ''
 whitepaper: ai-readiness-playbook
 draft: true
 ---
